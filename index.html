@@ -20,7 +20,7 @@ button{font-family:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 화면은 고정하고 이야기 칸만 스크롤한다 */
 .book{background:var(--paper) !important;max-width:440px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;background:var(--paper);position:relative;display:flex;flex-direction:column;box-shadow:0 0 30px rgba(43,38,32,.25)}
-/* 세로 화면(폰)에서는 폭 제한 없이 화면을 꽉 채운다. 가로로 넓은 화면(PC)만 440px 책 모양 */
+/* 세로 화면(폰)에서는 폭 제한 없이 화면을 꽉 채운다. 가로로 넓은 화면(PC)은 아래 landscape 규칙 */
 @media (orientation:portrait){.book{max-width:none}}
 .head{display:none}
 .dhead{margin:2px 0 16px}
@@ -127,6 +127,9 @@ button{font-family:inherit;color:inherit}
 .dex img,.dex>span{flex:none;width:96px;aspect-ratio:3/2;object-fit:cover;border-radius:2px}
 .dex b{display:block;font-size:16px}.dex p{margin:2px 0 0;font-size:14px;line-height:1.55}.dex small{font-size:12px;color:var(--sub)}
 .dex>span{background:rgba(138,125,102,.18);border:1px dashed var(--rule)}.dex.locked b{color:var(--rule);letter-spacing:2px}
+/* 맨 끝에 둔다(.story 기본 여백보다 뒤에 와야 함). 가로로 넓은 화면(PC): 바탕·그림·위 띠는 화면을 꽉 채우고, 글과 선택지만 720px 폭으로 가운데에 둔다 */
+@media (orientation:landscape){.book{max-width:none;box-shadow:none}
+.story,#choices{padding-left:max(22px,calc((100% - 720px)/2));padding-right:max(22px,calc((100% - 720px)/2))}}
 </style>
 </head>
 <body>
