@@ -284,9 +284,8 @@ function render() {
   setBg(view === 'title' && ART.cover === 'bg' ? 'img/cover_g.jpg' : view === 'ending' && ART.end === 'bg' && S && S.over ? endImg(S.over.id) : null);
   if (view === 'title') {
     const saved = load();
-    st.innerHTML = `${ART.cover === 'top' ? '<img class="art cover" src="img/cover_g.jpg" alt="봇짐을 멘 소년이 안개 낀 고갯길을 바라보는 먹그림">' : ''}<h1>길 위의 조선</h1><h2>초기작 시험판</h2>
-      <p>윤재하, 열다섯. 역적으로 몰린 집안의 아들이다. 이름 석 자를 지우고 봇짐 하나로 한양 거리에 섰다.</p>
-      <p class="note">시험판에는 일반 이벤트 41건과 엔딩 이벤트가 들어 있다. 무대는 한양 한 곳이다.</p>`;
+    st.innerHTML = `${ART.cover === 'top' ? '<img class="art cover" src="img/cover_g.jpg" alt="봇짐을 멘 소년이 안개 낀 고갯길을 바라보는 먹그림">' : ''}<h1>길 위의 조선</h1>
+      <p>윤재하, 열다섯. 역적으로 몰린 집안의 아들이다. 이름 석 자를 지우고 봇짐 하나로 한양 거리에 섰다.</p>`;
     const rows = [{ label: '길을 나선다', sub: '새로 시작', attr: 'data-act="new"' }];
     const dex = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => dex[id]).length;
     rows.push({ label: '엔딩 도감', sub: `모은 엔딩 ${got} / ${DEX_TOTAL}`, attr: 'data-act="dex"' });
