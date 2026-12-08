@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="길 위의 조선">
+<meta name="theme-color" content="#E8DEC6">
 <title>길 위의 조선</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="image" href="img/cover_g.jpg">
@@ -67,7 +72,7 @@ button{font-family:inherit;color:inherit}
 .rg{display:grid;grid-template-columns:40px 1fr 52px;gap:8px;align-items:center;font-size:13px}.rg+.rg{margin-top:6px}
 .rg div{height:6px;background:#D8CCB0}.rg div i{display:block;height:6px;background:var(--ink)}.rg span:last-child{text-align:right;color:var(--sub);font-size:12px}
 .rg.off{color:#9A8E78}
-.story{padding:14px 22px 6px;flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.story{position:relative;padding:14px 22px 6px;flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .story .spacer{pointer-events:none}
 .story,#choices{scrollbar-width:none;-ms-overflow-style:none}.story::-webkit-scrollbar,#choices::-webkit-scrollbar{display:none}
 .story p{margin:0 0 12px}
@@ -130,6 +135,14 @@ button{font-family:inherit;color:inherit}
 /* 맨 끝에 둔다(.story 기본 여백보다 뒤에 와야 함). 가로로 넓은 화면(PC): 바탕·그림·위 띠는 화면을 꽉 채우고, 글과 선택지만 720px 폭으로 가운데에 둔다 */
 @media (orientation:landscape){.book{max-width:none;box-shadow:none}
 .story,#choices{padding-left:max(22px,calc((100% - 720px)/2));padding-right:max(22px,calc((100% - 720px)/2))}}
+/* 어려운 단어 풀이: 점선 밑줄, 누르면 작은 풀이 상자 */
+.gl{border-bottom:1.5px dotted var(--sub);cursor:pointer;padding-bottom:1px}
+.gl:hover,.gl:focus-visible{background:rgba(138,125,102,.16);outline:none}
+.gbox{position:absolute;z-index:15;width:min(280px,calc(100% - 16px));padding:10px 14px;background:var(--panel,#f3ead8);border:1.5px solid var(--ink);box-shadow:0 4px 14px rgba(43,38,32,.22);font-size:14.5px;line-height:1.6;text-align:left}
+.gbox b{display:block;font-size:15.5px;margin-bottom:2px}
+/* 전체 화면 단추: 봇짐 창 맨 아래 */
+.sidefoot{margin-top:auto}.sidefoot .full{width:100%}
+.story .fullhint{font-size:13px;line-height:1.6;color:var(--sub);margin-top:14px}
 </style>
 </head>
 <body>
@@ -146,9 +159,46 @@ button{font-family:inherit;color:inherit}
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'joseon-roadmovie-v1';
-let S = null, view = 'title', pop = null, panel = null, tab = 'bag', toastT = null;
+let S = null, picking = null, view = 'title', pop = null, panel = null, tab = 'bag', toastT = null;
 let shown = { key: null, n: 0, body: -1 }, typer = null, instant = false, lastScroll = 0;
 const SEASON_COLORS = ['#6F9A93', '#5F7A4E', '#B07A35', '#7487A0'];
+
+// ── 어려운 단어 풀이: 용어_풀이.md(GLOSSARY)의 단어에 점선 밑줄을 긋고, 누르면 풀이 상자를 띄운다.
+// 한 화면(이벤트 하나)에서 같은 단어는 처음 나온 곳에만 긋는다.
+const GL_RE = typeof GLOSSARY !== 'undefined' && Object.keys(GLOSSARY).length
+  ? new RegExp('(^|[^가-힣])(' + Object.keys(GLOSSARY).sort((a, b) => b.length - a.length).join('|') + ')', 'g') : null; // 낱말 첫머리에서만 맞춘다
+let glUsed = new Set();
+function gl(t) {
+  const h = esc(t);
+  if (!GL_RE) return h;
+  return h.replace(GL_RE, (m, pre, w) => { if (glUsed.has(w)) return m; glUsed.add(w); return `${pre}<span class="gl" role="button" tabindex="0" data-gl="${w}">${w}</span>`; });
+}
+function closeGloss() { const b = document.querySelector('.gbox'); if (b) b.remove(); }
+function openGloss(el) {
+  closeGloss();
+  const w = el.dataset.gl, b = document.createElement('div');
+  b.className = 'gbox'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', w + ' 풀이');
+  b.innerHTML = `<b>${esc(w)}</b>${esc(GLOSSARY[w])}`;
+  // 이야기 칸 안에 붙여 글과 함께 스크롤된다. 단어 아래에 띄우고, 칸 아래가 모자라면 위에 띄운다
+  const box = $('story'); box.appendChild(b);
+  const r = el.getBoundingClientRect(), sr = box.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight;
+  const x = Math.max(8, Math.min(r.left - sr.left + r.width / 2 - bw / 2, box.clientWidth - bw - 8));
+  let y = r.bottom - sr.top + 6; if (y + bh > box.clientHeight - 4 && r.top - sr.top - bh - 6 > 0) y = r.top - sr.top - bh - 6;
+  b.style.left = x + 'px'; b.style.top = (y + box.scrollTop) + 'px';
+}
+
+// ── 전체 화면: 브라우저의 전체 화면 기능. 아이폰 사파리처럼 이 기능이 없으면 홈 화면에 추가하라는 안내를 보인다 ──
+const DE = document.documentElement;
+const FS_OK = !!(DE.requestFullscreen || DE.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+function toggleFull() {
+  if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else { const r = (DE.requestFullscreen || DE.webkitRequestFullscreen).call(DE, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => toast('전체 화면을 켤 수 없다')); }
+}
+function fullRow() { return { label: isFull() ? '전체 화면 끄기' : '전체 화면으로 보기', attr: 'data-act="full"' }; }
+const FULL_HINT = '<p class="hint fullhint">전체 화면으로 보려면 공유 단추 → 「홈 화면에 추가」를 누르고, 홈 화면에서 연다.</p>';
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (view === 'title') render(); renderPanel(); }));
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, view })); } catch (e) {} }
 // 엔딩 도감: 본 엔딩은 판 저장과 따로 남겨, 새 판을 시작해도 지워지지 않는다. 못 본 엔딩은 「???」만 보인다(그림·힌트 없음)
@@ -230,10 +280,10 @@ function renderHead() {
     <button class="stat" type="button" data-pop="food" aria-expanded="${pop === 'food'}"><small>행량</small><b>${sIco('food')}${S.food}끼</b></button>
     <button class="stat" type="button" data-pop="fame" aria-expanded="${pop === 'fame'}"><small>명성</small><b>${sIco('fame')}${fameGrade(S)}</b></button>
     <button class="stat" type="button" data-panel="skill"><small>재주</small><b>${sIco('skill2')}${nSkill}가지</b></button>
-    <button class="stat" type="button" data-panel="bag"><small>봇짐</small><b>${sIco('bag')}0가지</b></button></div>` + brush(true, 2);
+    <button class="stat" type="button" data-panel="bag"><small>봇짐</small><b>${sIco('bag')}${partyOf(S).length ? '일행 ' + partyOf(S).length : '0가지'}</b></button></div>` + brush(true, 2);
   // 둘째 줄: 기력 끈이 가로를 꽉 채운다 (날짜·장소·나이는 대사창 맨 위로 옮김)
   h += hangRope(S.hp);
-  if (pop === 'food') h += `<div class="pop"><h3><span>행량 사기</span><span>${S.food}끼 · ${S.coin}닢</span></h3>엽전 ${RULES.foodPrice}닢에 행량 한 끼를 산다. 행량은 네 턴마다 한 끼씩 먹는다.<div style="margin-top:10px"><button class="btn" style="border:1px solid var(--ink);min-height:48px;text-align:center" type="button" id="buy" ${S.coin < RULES.foodPrice ? 'disabled' : ''}>${S.coin < RULES.foodPrice ? '엽전이 모자란다' : `한 끼 산다 (엽전 ${RULES.foodPrice})`}</button></div></div>`;
+  if (pop === 'food') h += `<div class="pop"><h3><span>행량 사기</span><span>${S.food}끼 · ${S.coin}닢</span></h3>엽전 ${RULES.foodPrice}닢에 행량 한 끼를 산다. ${partyOf(S).length ? `세 턴마다 나와 일행이 한 끼씩, 모두 ${1 + partyOf(S).length}끼를 먹는다.` : '행량은 세 턴마다 한 끼씩 먹는다.'}<div style="margin-top:10px"><button class="btn" style="border:1px solid var(--ink);min-height:48px;text-align:center" type="button" id="buy" ${S.coin < RULES.foodPrice ? 'disabled' : ''}>${S.coin < RULES.foodPrice ? '엽전이 모자란다' : `한 끼 산다 (엽전 ${RULES.foodPrice})`}</button></div></div>`;
   if (pop === 'fame') {
     const pct = Math.round(fameSum(S) / 450 * 100);
     h += `<div class="pop"><h3><span>명성</span><span>${pct}% · ${fameGrade(S)}</span></h3>` +
@@ -257,7 +307,9 @@ const END_IMG = { '뿌리': 'ppuri', '소문': 'somun', '세력-01': 'seowon', '
 function endImg(id) { const k = Object.keys(END_IMG).find(k => id.includes(k)); return k ? `img/end_${END_IMG[k]}_g.jpg` : null; }
 const CAT_IMG = { '길': 'gil', '인연': 'inyeon', '기연': 'giyeon' };
 // 다단계 견본 5건은 갈래 그림 대신 전용 삽화
-const EV_IMG = { '일반-길-13': 'm_busang', '일반-길-14': 'm_gaekju', '일반-인연-13': 'm_anak', '일반-인연-14': 'm_gwangdae', '일반-기연-12': 'm_pyesa' };
+const EV_IMG = { '일반-길-13': 'm_busang', '일반-길-14': 'm_gaekju', '일반-인연-13': 'm_anak', '일반-인연-14': 'm_gwangdae', '일반-기연-12': 'm_pyesa',
+  // 누렁이 이벤트 삽화
+  '일반-길-18': 'm_nr_join', '일반-길-19': 'm_nr_night', '일반-길-20': 'm_nr_village', '일행-누렁이-01': 'm_nr01', '일행-누렁이-02': 'm_nr02', '일행-누렁이-03': 'm_nr03', '일행-누렁이-04': 'm_nr04', '일행-누렁이-05': 'm_nr05', '일행-누렁이-06': 'm_nr06', '일행-누렁이-07': 'm_nr07', '일행-누렁이-08': 'm_nr08', '일행-누렁이-09': 'm_nr09', '일행-누렁이-10': 'm_nr10' };
 function catImg(id) { if (EV_IMG[id]) return `img/${EV_IMG[id]}${EV_IMG[id] === 'm_pyesa' ? '' : '_g'}.jpg`; const m = /^일반-(길|인연|기연)-/.exec(id); return m ? `img/cat_${CAT_IMG[m[1]]}_g.jpg` : null; }
 
 // 계절: 입춘~곡우 봄, 입하~대서 여름, 입추~상강 가을, 입동~대한 겨울
@@ -270,10 +322,12 @@ function setBg(url) { const b = $('book'); b.classList.toggle('bgart', !!url); i
 const PRELOAD = ['paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png',
   'cover_g.jpg', 'cat_gil_g.jpg', 'cat_inyeon_g.jpg', 'cat_giyeon_g.jpg', 'season_1_g.jpg', 'season_2_g.jpg', 'season_3_g.jpg', 'season_4_g.jpg',
   'map_c.jpg', 'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
-  'm_busang_g.jpg', 'm_gaekju_g.jpg', 'm_anak_g.jpg', 'm_gwangdae_g.jpg', 'm_pyesa.jpg', 'twoyears.jpg', 'hunger.png',
+  'm_busang_g.jpg', 'm_gaekju_g.jpg', 'm_anak_g.jpg', 'm_gwangdae_g.jpg', 'm_pyesa.jpg', 'm_nr_join_g.jpg', 'm_nr_night_g.jpg', 'm_nr_village_g.jpg', 'm_nr01_g.jpg', 'm_nr02_g.jpg', 'm_nr03_g.jpg', 'm_nr04_g.jpg', 'm_nr05_g.jpg', 'm_nr06_g.jpg', 'm_nr07_g.jpg', 'm_nr08_g.jpg', 'm_nr09_g.jpg', 'm_nr10_g.jpg',
+  'twoyears.jpg', 'hunger.png',
   'end_ppuri_g.jpg', 'end_somun_g.jpg', 'end_seowon_g.jpg', 'end_gomjae_g.jpg', 'end_cheonsu_g.jpg', 'end_haengryeo_g.jpg', 'seal_yangban.png'];
 const preloaded = PRELOAD.map(f => { const im = new Image(); im.decoding = 'async'; im.src = 'img/' + f; if (im.decode) im.decode().catch(() => {}); return im; });
 function render() {
+  closeGloss();
   $('book').classList.toggle('title', view === 'title');
   if (typer) { clearTimeout(typer.t); typer = null; }
   lastScroll = $('story').scrollTop;
@@ -285,10 +339,12 @@ function render() {
   if (view === 'title') {
     const saved = load();
     st.innerHTML = `${ART.cover === 'top' ? '<img class="art cover" src="img/cover_g.jpg" alt="봇짐을 멘 소년이 안개 낀 고갯길을 바라보는 먹그림">' : ''}<h1>길 위의 조선</h1>
-      <p>윤재하, 열다섯. 역적으로 몰린 집안의 아들이다. 이름 석 자를 지우고 봇짐 하나로 한양 거리에 섰다.</p>`;
+      <p>윤재하, 열다섯. 역적으로 몰린 집안의 아들이다. 이름 석 자를 지우고 봇짐 하나로 길 위에 섰다.</p>`;
     const rows = [{ label: '길을 나선다', sub: '새로 시작', attr: 'data-act="new"' }];
     const dex = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => dex[id]).length;
     rows.push({ label: '엔딩 도감', sub: `모은 엔딩 ${got} / ${DEX_TOTAL}`, attr: 'data-act="dex"' });
+    if (FS_OK) rows.push(fullRow());
+    else if (!STANDALONE) st.innerHTML += FULL_HINT;
     if (saved && saved.S && !saved.S.over) rows.unshift({ label: '이어서 간다', sub: `${saved.S.region} · ${korAge(saved.S.age)} 살 · 기력 ${saved.S.hp}`, attr: 'data-act="cont"' });
     ch.innerHTML = choiceRows(rows);
     return;
@@ -302,7 +358,7 @@ function render() {
     const o = S.over;
     if (!o.dex) { dexRecord(o); o.dex = true; save(); }
     const src = endImg(o.id), img = src ? `<img class="art endimg${ART.end === 'bottom' ? ' after' : ''}" src="${src}" alt="">` : '';
-    st.innerHTML = `${ART.end === 'top' ? img : ''}<h1>${esc(o.name)}</h1><p>${esc(o.line)}</p>${para(o.lines)}${ART.end === 'bottom' ? img : ''}`;
+    st.innerHTML = `${ART.end === 'top' ? img : ''}<h1>${esc(o.name)}</h1><p>${esc(o.line)}</p>${(glUsed = new Set(), o.lines.map(t => `<p>${gl(t)}</p>`).join(''))}${ART.end === 'bottom' ? img : ''}`;
     ch.innerHTML = choiceRows([{ label: '크레딧', attr: 'data-act="credits"' }]);
     return;
   }
@@ -323,17 +379,18 @@ function render() {
   const key = S.turn + '|' + ev.id;
   if (shown.key !== key) shown = instant ? { key, n: log.length, body: ev.result ? -1 : ev.scene } : { key, n: 0, body: -1 };
   instant = false;
+  glUsed = new Set();
   let h = '', curSet = false;
   const mark = () => { if (curSet) return ''; curSet = true; return ' id="cur"'; };
   const ci = catImg(ev.id); if (ci) h += `<img class="art cat" src="${ci}" alt="">`;
   h += `<div class="dhead"><div class="date">${SEASONS[S.turn % 12].replace('·', ' · ')}</div><div class="orn"><i></i><b></b><i></i></div><div class="where">${S.region} · ${korAge(S.age)} 살</div></div>`;
-  if (S.notes.length) h += `<div class="notes">${S.notes.map(n => `<p class="note">${esc(n.text)}</p><p class="fx">${esc(n.fx)}</p>`).join('')}${S.notes.some(n => n.text.includes('굶었다')) ? '<img class="hungry" src="img/hunger.png" alt="">' : ''}</div>`;
+  if (S.notes.length) h += `<div class="notes">${S.notes.map(n => `<p class="note">${gl(n.text)}</p>${n.fx ? `<p class="fx">${esc(n.fx)}</p>` : ''}`).join('')}${S.notes.some(n => n.text.includes('굶었다')) ? '<img class="hungry" src="img/hunger.png" alt="">' : ''}</div>`;
   // 한 이벤트 안에서는 본문 → 고른 선택지 → 결과 → 다음 장면이 아래로 이어지고, 새로 붙는 글은 한 글자씩 찍힌다
   log.forEach((e, i) => {
     const nw = i >= shown.n, ty = nw ? ' ty' : '';
-    if (e.t === 'body') h += (i ? `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>` : '') + e.texts.map(t => `<p class="${ty}">${esc(t)}</p>`).join('');
+    if (e.t === 'body') h += (i ? `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>` : '') + e.texts.map(t => `<p class="${ty}">${gl(t)}</p>`).join('');
     else if (e.t === 'pick') h += `<p class="picked${ty}"${nw ? mark() : ''}>— ${esc(e.label)}</p>`;
-    else h += e.segs.map(sg => `<p class="${sg.t === 'fx' ? 'fx' : ''}${ty}">${esc(sg.text)}</p>`).join('');
+    else h += e.segs.map(sg => `<p class="${sg.t === 'fx' ? 'fx' : ''}${ty}">${sg.t === 'fx' ? esc(sg.text) : gl(sg.text)}</p>`).join('');
   });
   let rows;
   if (ev.result) {
@@ -341,15 +398,19 @@ function render() {
     const last = !(typeof to === 'number' || (to == null && ev.scene < card.scenes.length - 1));
     const label = S.zeroCause === 'event' ? '눈앞이 흐려진다' : to && to.ending ? '끝을 맺는다' : last ? '길을 계속 간다' : '계속';
     rows = [{ label, attr: 'data-act="next"' }];
+    if (last && !S.zeroCause && !(to && to.ending)) rows.push({ label: '다른 도로 떠난다', attr: 'data-act="travel" data-how="next"' });
   } else {
     const nw = shown.body !== ev.scene, ty = nw ? ' ty' : '';
     if (log.length) h += `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>`;
-    h += sceneBody(S).map(t => `<p class="${ty}">${esc(t)}</p>`).join('');
+    h += sceneBody(S).map(t => `<p class="${ty}">${gl(t)}</p>`).join('');
     shown.body = ev.scene;
     const cs = choiceView(S, ev.id, ev.scene, ev.path).filter(c => !c.hidden);
     rows = cs.map(c => ({ label: c.label, sub: c.cond, attr: c.enabled ? `data-no="${c.no}"` : 'disabled' }));
-    if (!cs.some(c => c.enabled)) rows.push({ label: '본문만 보고 넘어간다', attr: 'data-act="skip"' });
+    if (!cs.some(c => c.enabled)) rows.push({ label: '본문만 보고 넘어간다', attr: 'data-act="skip"' }, { label: '다른 도로 떠난다', attr: 'data-act="travel" data-how="skip"' });
   }
+  // 갈 곳 고르기: 지금 있는 도를 뺀 여덟 도
+  if (picking) rows = REGIONS.filter(r => r !== S.region).map(r => ({ label: r, sub: `명성 ${S.fame[r]}`, attr: `data-go="${r}"` }))
+    .concat([{ label: '그만두고 머문다', attr: 'data-act="stay"' }]);
   shown.n = log.length;
   st.innerHTML = h;
   fitDate();
@@ -372,7 +433,7 @@ function stopTyping() { if (typer) { clearTimeout(typer.t); typer.finish(); } }
 function typeOut() {
   const els = [...document.querySelectorAll('#story .ty')], ch = $('choices');
   if (!els.length) { ch.style.visibility = 'visible'; return; }
-  const texts = els.map(e => e.textContent);
+  const texts = els.map(e => e.textContent), htmls = els.map(e => e.innerHTML);
   els.forEach(e => { e.textContent = ''; e.style.visibility = 'hidden'; });
   ch.style.visibility = 'hidden';
   const cur = $('cur');
@@ -385,16 +446,16 @@ function typeOut() {
   const box = $('story');
   const follow = e => { const r = e.getBoundingClientRect(), lim = box.getBoundingClientRect().bottom - 12; if (r.bottom > lim) box.scrollTop += r.bottom - lim; };
   let i = 0, j = 0;
-  const finish = () => { els.forEach((e, k) => { e.textContent = texts[k]; e.style.visibility = 'visible'; }); typer = null; ch.style.visibility = 'visible'; };
+  const finish = () => { els.forEach((e, k) => { e.innerHTML = htmls[k]; e.style.visibility = 'visible'; }); typer = null; ch.style.visibility = 'visible'; };
   const step = () => {
     if (i >= els.length) { typer = null; ch.style.visibility = 'visible'; return; }
     const e = els[i]; e.style.visibility = 'visible';
     if (e.classList.contains('fx') || e.classList.contains('sep') || e.classList.contains('picked')) {
-      e.textContent = texts[i]; follow(e); i++; j = 0;
+      e.innerHTML = htmls[i]; follow(e); i++; j = 0;
       typer.t = setTimeout(step, e.classList.contains('picked') ? 320 : PARA_MS); return;
     }
     j++; e.textContent = texts[i].slice(0, j); if (j % 12 === 1) follow(e);
-    if (j >= texts[i].length) { follow(e); i++; j = 0; typer.t = setTimeout(step, PARA_MS); }
+    if (j >= texts[i].length) { e.innerHTML = htmls[i]; follow(e); i++; j = 0; typer.t = setTimeout(step, PARA_MS); }
     else typer.t = setTimeout(step, TYPE_MS);
   };
   typer = { t: null, finish };
@@ -423,7 +484,8 @@ function renderPanel() {
   } else if (panel === 'bag') {
     body = `<div class="top"><span>${tab === 'bag' ? '봇짐' : '일행'}</span><button class="x" type="button" data-close>닫기</button></div>
       <div class="tabs"><button type="button" data-tab="bag" class="${tab === 'bag' ? 'on' : ''}">봇짐</button><button type="button" data-tab="party" class="${tab === 'party' ? 'on' : ''}">일행</button></div>` +
-      (tab === 'bag' ? `<p class="hint">아직 빈 봇짐이다. 엽전과 행량은 위쪽에서 따로 셈한다.</p>` : `<p class="hint">아직 혼자다. 길에서 만난 사람이 함께 걸으면 여기에 모인다.</p>`) ;
+      (tab === 'bag' ? `<p class="hint">아직 빈 봇짐이다. 엽전과 행량은 위쪽에서 따로 셈한다.</p>` : (partyOf(S).length ? partyOf(S).map(p => `<div class="row"><span class="nm">${esc(p.name)}</span></div><p class="hint" style="margin-top:-6px">${esc(p.look)}</p>`).join('') + `<p class="hint">일행은 끼니마다 내 다음에 행량을 먹는다. 몫이 없는 끼니가 세 번 이어지면 떠난다.</p>` : `<p class="hint">아직 혼자다. 길에서 만난 사람이 함께 걸으면 여기에 모인다.</p>`)) +
+      `<div class="sidefoot">${FS_OK ? `<button class="x full" type="button" data-act="full">${fullRow().label}</button>` : STANDALONE ? '' : FULL_HINT}</div>`;
   } else if (panel === 'dev') {
     const marks = S ? Object.entries(S.marks).map(([k, m]) => `${k}${m.exp == null ? ' (영구)' : ` (~${m.exp}턴)`}`).join(', ') || '없음' : '-';
     const res = S ? S.reserves.map(r => `${r.id} @${r.due}`).join(', ') || '없음' : '-';
@@ -446,6 +508,9 @@ function toCur() { const c = document.getElementById('cur'); if (c) c.scrollInto
 function after() { save(); render(); renderPanel(); }
 
 document.addEventListener('click', e => {
+  const g = e.target.closest('.gl');
+  if (g) { if (document.querySelector('.gbox') && document.querySelector('.gbox').dataset.w === g.dataset.gl) closeGloss(); else { openGloss(g); document.querySelector('.gbox').dataset.w = g.dataset.gl; } return; }
+  if (document.querySelector('.gbox')) { closeGloss(); if (!e.target.closest('button')) return; }
   if (typer && e.target.closest('#story')) { stopTyping(); return; }
   const t = e.target.closest('button'); if (!t) { if (pop && !e.target.closest('.pop')) { pop = null; renderHead(); } return; }
   if (t.dataset.pop) { pop = pop === t.dataset.pop ? null : t.dataset.pop; renderHead(); return; }
@@ -462,6 +527,7 @@ document.addEventListener('click', e => {
     if (d === 'open') { const id = $('pick').value; S.ev = { id, how: '시험', scene: 0, path: {}, result: null }; S.seen[id] = (S.seen[id] || 0) + 1; panel = null; }
     after(); return;
   }
+  if (t.dataset.go) { const how = picking; picking = null; if (how === 'skip') skipBlocked(S); else proceed(S); travel(S, t.dataset.go); after(); top(); return; }
   if (t.dataset.skill) { raiseSkill(S, t.dataset.skill); toast(`${t.dataset.skill} +1`); after(); top(); return; }
   if (t.dataset.no) {
     t.classList.add('sel'); shown.n = (S.ev.log || []).length + 1; // 지금 보이는 장면 본문은 이미 찍힌 글로 친다
@@ -471,10 +537,13 @@ document.addEventListener('click', e => {
     after(); return;
   }
   const a = t.dataset.act;
-  if (a === 'new') { S = newGame(); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); return; }
+  if (a === 'new') { picking = null; S = newGame(); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); return; }
   if (a === 'cont') { const d = load(); S = d.S; view = d.view === 'title' ? 'play' : d.view; instant = true; after(); return; }
   if (a === 'dex') { if (S && S.over) S = null; view = 'dex'; render(); top(); return; }
   if (a === 'title') { view = 'title'; render(); top(); return; }
+  if (a === 'full') { toggleFull(); return; }
+  if (a === 'travel') { picking = t.dataset.how; render(); return; }
+  if (a === 'stay') { picking = null; render(); return; }
   if (a === 'skip') { skipBlocked(S); after(); top(); return; }
   if (a === 'next') { const r = proceed(S); if (r === 'over') view = 'ending'; after(); if (r !== 'scene') top(); return; }
   if (a === 'credits') {
@@ -485,6 +554,11 @@ document.addEventListener('click', e => {
     setTimeout(() => { d.remove(); go(); }, 1500);
     return;
   }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.querySelector('.gbox')) { closeGloss(); return; }
+  const g = e.target.closest && e.target.closest('.gl');
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openGloss(g); document.querySelector('.gbox').dataset.w = g.dataset.gl; }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (panel || pop)) { panel = null; pop = null; render(); renderPanel(); } });
 
