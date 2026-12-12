@@ -312,7 +312,8 @@ function rope(hp, W) {
 // 아이콘·지도: 받은 색 그대로 쓴다
 const ICO_SUF = '_c';
 const SKILL_ICO = { 글: 'geul', 예법: 'yebeop', 셈: 'sem', 말솜씨: 'malsom', 눈치: 'nunchi', 몸놀림: 'momnol', 막일: 'makil',
-  손재주: 'sonjae', 약초: 'yakcho', 물일: 'mul2', 길눈: 'gilnun', 사냥: 'sanyang2', 요리: 'yori', 기연: 'giyeon' };
+  손재주: 'sonjae', 약초: 'yakcho', 물일: 'mul2', 길눈: 'gilnun', 사냥: 'sanyang2', 요리: 'yori', 기연: 'giyeon',
+  소리: 'sori', 그림: 'geurim', 길들이기: 'gildeul', 침술: 'chim', 활: 'hwal', 씨름: 'ssireum', 외국말: 'oegukmal', 술빚기: 'sulbit' };
 const HAVE_SKILL_ICO = Object.keys(SKILL_ICO);
 function skillIco(k) { return HAVE_SKILL_ICO.includes(k) ? `<img class="ski" src="img/s_${SKILL_ICO[k]}${ICO_SUF}.png" alt="">` : '<span class="ski"></span>'; }
 const sIco = n => `<img class="si" src="img/i_${n}${ICO_SUF}.png" alt="">`;
