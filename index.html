@@ -65,9 +65,9 @@ button{font-family:inherit;color:inherit}
 .map{position:relative;width:min(100%,290px);aspect-ratio:2/3;margin:4px auto 2px;background:center/cover no-repeat;-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 50%,#000 70%,transparent);mask-image:radial-gradient(ellipse 72% 70% at 50% 50%,#000 70%,transparent)}
 .mk{position:absolute;transform:translate(-50%,-50%);text-align:center;line-height:1.1;font-size:12px;white-space:nowrap}
 .mk b{display:block;font-size:13px;text-shadow:0 0 3px var(--panel),0 0 6px var(--panel),0 0 9px var(--panel)}
-.mk span{display:block;font-size:11px;color:var(--sub);text-shadow:0 0 3px var(--panel),0 0 6px var(--panel)}
+.mk span{display:block;font-size:13px;font-weight:900;color:var(--ink);-webkit-text-stroke:.4px var(--ink);text-shadow:0 0 2px var(--panel),0 0 4px var(--panel),0 0 6px var(--panel),0 0 9px var(--panel)}
 .mk i{display:block;width:32px;height:3px;margin:2px auto 0;background:rgba(43,38,32,.18)}.mk i u{display:block;height:3px;background:var(--ink)}
-.mk.here b{color:var(--seal)}.mk.city{transform:translate(-5px,-8px);text-align:left}.mk.city b::before{content:"";display:inline-block;width:8px;height:8px;margin-right:3px;border:2px solid var(--ink);border-radius:50%;background:var(--panel);vertical-align:0}.mk.city b,.mk.city span{display:inline}.mk.city span{margin-left:4px;font-size:12px}.mk.city i{display:none}
+.mk.here b{color:var(--seal)}.mk.city{transform:translate(calc(-100% + 6px),-50%);padding-right:16px}.mk.city::after{content:"";position:absolute;right:0;top:50%;width:8px;height:8px;margin-top:-6px;border:2px solid var(--ink);border-radius:50%;background:var(--panel)}
 .mk.lock{opacity:.4}.mk.lock b{font-weight:400;font-size:12px}
 .rg{display:grid;grid-template-columns:40px 1fr 52px;gap:8px;align-items:center;font-size:13px}.rg+.rg{margin-top:6px}
 .rg div{height:6px;background:#D8CCB0}.rg div i{display:block;height:6px;background:var(--ink)}.rg span:last-child{text-align:right;color:var(--sub);font-size:12px}
@@ -338,7 +338,7 @@ function fxHtml(t) {
   return t.split(/\s{3}/).filter(Boolean).map(x => `<span class="fxi">${one(x.trim())}</span>`).join('');
 }
 // 지도 위 고을 자리 (지도 그림 기준 %, 가로·세로)
-const MAP_POS = { 함경: [62, 21], 평안: [32, 27], 황해: [27, 44], 강원: [61, 47], 경기: [48.5, 57.5], 한양: [43.5, 50.5], 충청: [45, 64], 경상: [64, 68], 전라: [43, 75] };
+const MAP_POS = { 함경: [62, 21], 평안: [32, 27], 황해: [29.5, 42.5], 강원: [56, 45.5], 경기: [49, 55.5], 한양: [43.5, 50.5], 충청: [45, 64], 경상: [64, 68], 전라: [43, 75] };
 const MAP_LOCK = { 청나라: [16, 6], 왜국: [77, 81], 제주: [38, 93] };
 function renderHead() {
   if (!S) { $('head').innerHTML = ''; $('bar').innerHTML = ''; return; }
