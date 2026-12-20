@@ -26,7 +26,9 @@ button{font-family:inherit;color:inherit}
 /* 화면은 고정하고 이야기 칸만 스크롤한다 */
 .book{background:var(--paper) !important;max-width:440px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;background:var(--paper);position:relative;display:flex;flex-direction:column;box-shadow:0 0 30px rgba(43,38,32,.25)}
 /* 세로 화면(폰)에서는 폭 제한 없이 화면을 꽉 채운다. 가로로 넓은 화면(PC)은 아래 landscape 규칙 */
-@media (orientation:portrait){.book{max-width:none}}
+@media (orientation:portrait){.book{max-width:none}
+/* 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
+.story>p,.story>.dhead,.story>.sep,.story>h1,.story>h2,.story>ul,.story>.note{margin-right:18px}}
 .head{display:none}
 .dhead{margin:2px 0 16px}
 .date{display:inline-block;font-family:'Nanum Brush Script',serif;font-size:34px;line-height:1.05;letter-spacing:1px;white-space:nowrap}
@@ -547,18 +549,18 @@ function typeOut() {
     if (prev) scrollTo = Math.max(scrollTo, prev.getBoundingClientRect().bottom - bt - 6);
   } else $('story').scrollTop = 0;
   const box = $('story');
-  const follow = e => { const r = e.getBoundingClientRect(), lim = box.getBoundingClientRect().bottom - 12; if (r.bottom > lim) box.scrollTop += r.bottom - lim; };
+  // 글이 칸 아래로 넘쳐도 따라 내리지 않는다(읽는 사람이 직접 내린다, 2026-12-21 사용자 요청)
   let i = 0, j = 0;
   const finish = () => { els.forEach((e, k) => { e.innerHTML = htmls[k]; e.style.visibility = 'visible'; }); typer = null; ch.style.visibility = 'visible'; };
   const step = () => {
     if (i >= els.length) { typer = null; ch.style.visibility = 'visible'; return; }
     const e = els[i]; e.style.visibility = 'visible';
     if (e.classList.contains('fx') || e.classList.contains('sep') || e.classList.contains('picked') || e.tagName === 'IMG') {
-      e.innerHTML = htmls[i]; follow(e); i++; j = 0;
+      e.innerHTML = htmls[i]; i++; j = 0;
       typer.t = setTimeout(step, e.classList.contains('picked') ? 320 : PARA_MS); return;
     }
-    j++; e.textContent = texts[i].slice(0, j); if (j % 12 === 1) follow(e);
-    if (j >= texts[i].length) { e.innerHTML = htmls[i]; follow(e); i++; j = 0; typer.t = setTimeout(step, PARA_MS); }
+    j++; e.textContent = texts[i].slice(0, j);
+    if (j >= texts[i].length) { e.innerHTML = htmls[i]; i++; j = 0; typer.t = setTimeout(step, PARA_MS); }
     else typer.t = setTimeout(step, TYPE_MS);
   };
   typer = { t: null, finish };
