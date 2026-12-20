@@ -431,7 +431,7 @@ function render() {
   $('book').classList.toggle('title', view === 'title');
   if (typer) { clearTimeout(typer.t); typer = null; }
   lastScroll = $('story').scrollTop;
-  $('choices').style.visibility = 'visible';
+  $('choices').style.display = '';
   renderHead();
   const st = $('story'), ch = $('choices');
   setSeason(view === 'play' && !!S);
@@ -534,10 +534,10 @@ const TYPE_MS = 14, PARA_MS = 160;
 function stopTyping() { if (typer) { clearTimeout(typer.t); typer.finish(); } }
 function typeOut() {
   const els = [...document.querySelectorAll('#story .ty')], ch = $('choices');
-  if (!els.length) { ch.style.visibility = 'visible'; return; }
+  if (!els.length) { ch.style.display = ''; return; }
   const texts = els.map(e => e.textContent), htmls = els.map(e => e.innerHTML);
   els.forEach(e => { e.textContent = ''; e.style.visibility = 'hidden'; });
-  ch.style.visibility = 'hidden';
+  ch.style.display = 'none'; // 글이 찍히는 동안 선택지 칸을 접어 그 자리까지 글이 나오게(2026-12-21 사용자 요청)
   const cur = $('cur');
   if (cur) {
     const box0 = $('story'), sp = document.createElement('div'); sp.className = 'spacer';
@@ -551,9 +551,9 @@ function typeOut() {
   const box = $('story');
   // 글이 칸 아래로 넘쳐도 따라 내리지 않는다(읽는 사람이 직접 내린다, 2026-12-21 사용자 요청)
   let i = 0, j = 0;
-  const finish = () => { els.forEach((e, k) => { e.innerHTML = htmls[k]; e.style.visibility = 'visible'; }); typer = null; ch.style.visibility = 'visible'; };
+  const finish = () => { els.forEach((e, k) => { e.innerHTML = htmls[k]; e.style.visibility = 'visible'; }); typer = null; ch.style.display = ''; };
   const step = () => {
-    if (i >= els.length) { typer = null; ch.style.visibility = 'visible'; return; }
+    if (i >= els.length) { typer = null; ch.style.display = ''; return; }
     const e = els[i]; e.style.visibility = 'visible';
     if (e.classList.contains('fx') || e.classList.contains('sep') || e.classList.contains('picked') || e.tagName === 'IMG') {
       e.innerHTML = htmls[i]; i++; j = 0;
