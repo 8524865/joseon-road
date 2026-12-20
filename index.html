@@ -26,9 +26,7 @@ button{font-family:inherit;color:inherit}
 /* 화면은 고정하고 이야기 칸만 스크롤한다 */
 .book{background:var(--paper) !important;max-width:440px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;background:var(--paper);position:relative;display:flex;flex-direction:column;box-shadow:0 0 30px rgba(43,38,32,.25)}
 /* 세로 화면(폰)에서는 폭 제한 없이 화면을 꽉 채운다. 가로로 넓은 화면(PC)은 아래 landscape 규칙 */
-@media (orientation:portrait){.book{max-width:none}
-/* 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
-.story>p,.story>.dhead,.story>.sep,.story>h1,.story>h2,.story>ul,.story>.note{margin-right:18px}}
+@media (orientation:portrait){.book{max-width:none}}
 .head{display:none}
 .dhead{margin:2px 0 16px}
 .date{display:inline-block;font-family:'Nanum Brush Script',serif;font-size:34px;line-height:1.05;letter-spacing:1px;white-space:nowrap}
@@ -169,6 +167,8 @@ button{font-family:inherit;color:inherit}
 .lampbtn{background:none;border:0;padding:2px 1px 4px;margin:0;cursor:pointer;line-height:0;border-bottom:2px solid transparent}.lampbtn.pick{border-bottom-color:var(--seal)}
 .trail .nth{display:block;font-size:11px;color:var(--seal)}
 .lamp{height:34px;width:auto;flex:none;pointer-events:none}.lamp.on{filter:drop-shadow(0 0 3px rgba(255,190,90,.7))}
+/* 맨 끝에 둔다(.story p{margin:0 0 12px}보다 뒤). 세로 화면: 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
+@media (orientation:portrait){#story>p,#story>.dhead,#story>.sep,#story>h1,#story>h2,#story>ul,#story>.note{margin-right:18px}}
 </style>
 </head>
 <body>
