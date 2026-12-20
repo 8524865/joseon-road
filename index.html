@@ -92,6 +92,8 @@ button{font-family:inherit;color:inherit}
 .art.cover{aspect-ratio:2/3;object-fit:cover;object-position:50% 88%;max-height:44vh;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 .art.endimg{aspect-ratio:3/2;object-fit:cover;-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent)}
 .art.endimg.after{margin:10px -22px 0;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 94%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 94%,transparent)}
+.art.sketch{width:66%;max-width:340px;margin:2px auto 12px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
+.art.mid{aspect-ratio:2/1;object-fit:cover;margin:14px -22px 16px;-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 85%,transparent)}
 .art.cat{aspect-ratio:2/1;object-fit:cover;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
 /* 계절 그림: 책 화면에 고정. 선택지 수와 상관없이 같은 자리에 둔다 */
 #season{position:absolute;left:0;right:0;top:0;bottom:0;z-index:0;pointer-events:none;background-repeat:no-repeat;background-position:center bottom;background-size:100% auto}
@@ -157,6 +159,7 @@ button{font-family:inherit;color:inherit}
 .trail .ln.new .hd b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--seal);margin-right:7px;vertical-align:middle}
 .trail .ln small{display:block;margin-top:2px;font-size:11px;color:var(--sub)}
 .trail .ln.done{color:var(--rule)}.trail .ln.done .lamp{opacity:.45}
+.trail .main{border:1.5px solid var(--seal);border-radius:4px;padding:2px 10px 0;margin:8px 0 4px}.trail .main h4{color:var(--seal);margin-top:6px}.trail .main .ln:last-child{border-bottom:0}.trail .main .ln.done{color:var(--sub)}
 .trail .lamps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px}
 .lampbtn{background:none;border:0;padding:2px 1px 4px;margin:0;cursor:pointer;line-height:0;border-bottom:2px solid transparent}.lampbtn.pick{border-bottom-color:var(--seal)}
 .trail .nth{display:block;font-size:11px;color:var(--seal)}
@@ -243,7 +246,8 @@ const DEX = [
     ['엔딩-뿌리-01', '뿌리내림'],
     ['엔딩-소문-01', '소문이 되다'],
     ['엔딩-세력-01', '세력에 몸담기 · 서원'],
-    ['엔딩-세력-02', '세력에 몸담기 · 곰재']] },
+    ['엔딩-세력-02', '세력에 몸담기 · 곰재'],
+    ['엔딩-세력-03', '세력에 몸담기 · 목화패']] },
   { g: '천수', items: [
     ['엔딩-천수-01', '목표를 이룬 노인'],
     ['엔딩-천수-02', '이름난 노인'],
@@ -374,14 +378,33 @@ function choiceRows(items) {
 
 // 삽화 배치: 주소 뒤에 ?cover=bg&end=bottom 처럼 붙이면 시안을 바꿔 볼 수 있다
 const ART = Object.assign({ cover: 'top', end: 'top' }, Object.fromEntries(new URLSearchParams(location.search)));
-const END_IMG = { '뿌리': 'ppuri', '소문': 'somun', '세력-01': 'seowon', '세력-02': 'gomjae', '천수': 'cheonsu', '행려': 'haengryeo', '횡사': 'hoengsa' };
+const END_IMG = { '뿌리': 'ppuri', '소문': 'somun', '세력-01': 'seowon', '세력-02': 'gomjae', '세력-03': 'bp', '천수': 'cheonsu', '행려': 'haengryeo', '횡사': 'hoengsa' };
 function endImg(id) { const k = Object.keys(END_IMG).find(k => id.includes(k)); return k ? `img/end_${END_IMG[k]}_g.jpg` : null; }
 const CAT_IMG = { '길': 'gil', '인연': 'inyeon', '기연': 'giyeon' };
 // 다단계 견본 5건은 갈래 그림 대신 전용 삽화
-const EV_IMG = { '일반-길-13': 'm_busang', '일반-길-14': 'm_gaekju', '일반-인연-13': 'm_anak', '일반-인연-14': 'm_gwangdae', '일반-기연-12': 'm_pyesa',
+const EV_IMG = { '신분-양반-00': 'm_yb00', '신분-양반-01': 'm_yb01', '신분-양반-02': 'm_yb02', '신분-양반-03': 'm_yb03', '신분-양반-04': 'm_yb04', '신분-양반-05': 'm_yb05', '신분-양반-06': 'm_yb06', '신분-양반-07': 'm_yb07', '신분-양반-08': 'm_yb08', '신분-양반-09': 'm_yb09', '신분-양반-10': 'm_yb10', '신분-양반-11': 'm_yb11', '신분-양반-12': 'm_yb12', '신분-양반-13': 'm_yb13', '신분-양반-14': 'm_yb14', '신분-양반-15': 'm_yb15', '신분-양반-16': 'm_yb16', '신분-양반-17': 'm_yb17', '신분-양반-18': 'm_yb18', '신분-양반-19': 'm_yb19', '신분-양반-20': 'm_yb20', '신분-양반-21': 'm_yb21', '신분-양반-22': 'm_yb22', '신분-양반-23': 'm_yb23', '신분-양반-24': 'm_yb24', '신분-양반-25': 'm_yb25', '세력-부상-01': 'm_bp01', '세력-부상-02': 'm_bp02', '세력-부상-03': 'm_bp03', '세력-부상-04': 'm_bp04', '세력-부상-05': 'm_bp05', '세력-부상-06': 'm_bp06', '세력-부상-07': 'm_bp07', '세력-부상-08': 'm_bp08', '세력-부상-09': 'm_bp09', '세력-부상-10': 'm_bp10', '세력-부상-11': 'm_bp11', '세력-부상-12': 'm_bp12', '세력-부상-13': 'm_bp13', '일반-길-13': 'm_busang', '일반-길-14': 'm_gaekju', '일반-인연-13': 'm_anak', '일반-인연-14': 'm_gwangdae', '일반-기연-12': 'm_pyesa',
   // 누렁이 이벤트 삽화
   '일반-길-18': 'm_nr_join', '일반-길-19': 'm_nr_night', '일반-길-20': 'm_nr_village', '일행-누렁이-01': 'm_nr01', '일행-누렁이-02': 'm_nr02', '일행-누렁이-03': 'm_nr03', '일행-누렁이-04': 'm_nr04', '일행-누렁이-05': 'm_nr05', '일행-누렁이-06': 'm_nr06', '일행-누렁이-07': 'm_nr07', '일행-누렁이-08': 'm_nr08', '일행-누렁이-09': 'm_nr09', '일행-누렁이-10': 'm_nr10' };
-function catImg(id) { if (EV_IMG[id]) return `img/${EV_IMG[id]}${EV_IMG[id] === 'm_pyesa' ? '' : '_g'}.jpg`; const m = /^일반-(길|인연|기연)-/.exec(id); return m ? `img/cat_${CAT_IMG[m[1]]}_g.jpg` : null; }
+// 연필 소묘 그림 (2026-12-20 사용자 요청): 이야기 위 가운데에 작게, 흰 바탕은 한지에 스며들게. 이벤트 id → img/ 파일 이름(확장자 빼고)
+const SKETCH = {};
+// 그림을 글 중간에 둘 이벤트: [장면 번호(0부터), 그 문단 첫머리 글]. 그 문단 바로 앞에 그림이 들어가고 맨 위 그림은 빠진다
+const EV_IMG_AT = {
+  '세력-부상-04': [0, '앞서 걷던 엄 접장이'], '세력-부상-08': [0, '엄 접장이 물미장을 들어'], '세력-부상-09': [0, '등 뒤에서 문이 열렸다'],
+  '신분-양반-00': [0, '사랑채 뒤편 아궁이 앞에'], '신분-양반-13': [1, ''], '신분-양반-19': [0, '고을 관아 옥에'],
+};
+function bodyHtml(id, sc, texts, ty) {
+  const at = EV_IMG_AT[id], ci = at && at[0] === sc && catImg(id);
+  const k = ci ? texts.findIndex(x => x.startsWith(at[1])) : -1;
+  return texts.map((x, i) => (i === k ? `<img class="art mid${ty}" src="${ci}" alt="">` : '') + talkLines(x).map(t => `<p class="${ty}">${gl(t)}</p>`).join('')).join('');
+}
+// 지역 이벤트: 도마다 대표 그림(여러 장이면 이벤트 번호로 번갈아)
+const REG_IMG = { 한양: ['hanyang', 'hanyang2', 'hanyang3'], 경기: ['gyeonggi', 'gyeonggi2', 'gyeonggi3'], 충청: ['chungcheong', 'chungcheong2', 'chungcheong3'], 전라: ['jeolla', 'jeolla2', 'jeolla3'], 경상: ['gyeongsang', 'gyeongsang2', 'gyeongsang3'], 강원: ['gangwon', 'gangwon2', 'gangwon3'], 황해: ['hwanghae', 'hwanghae2', 'hwanghae3'], 평안: ['pyeongan', 'pyeongan2', 'pyeongan3'], 함경: ['hamgyeong', 'hamgyeong2', 'hamgyeong3'] };
+function catImg(id) {
+  if (EV_IMG[id]) return `img/${EV_IMG[id]}${EV_IMG[id] === 'm_pyesa' ? '' : '_g'}.jpg`;
+  const r = /^지역-(.+)-(\d+)$/.exec(id), list = r && REG_IMG[r[1]];
+  if (list) return `img/reg_${list[+r[2] % list.length]}_g.jpg`;
+  const m = /^일반-(길|인연|기연)-/.exec(id); return m ? `img/cat_${CAT_IMG[m[1]]}_g.jpg` : null;
+}
 
 // 계절: 입춘~곡우 봄, 입하~대서 여름, 입추~상강 가을, 입동~대한 겨울
 function setSeason(on) {
@@ -395,7 +418,7 @@ const PRELOAD = ['paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_t
   'map_c.jpg', 'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
   'm_busang_g.jpg', 'm_gaekju_g.jpg', 'm_anak_g.jpg', 'm_gwangdae_g.jpg', 'm_pyesa.jpg', 'm_nr_join_g.jpg', 'm_nr_night_g.jpg', 'm_nr_village_g.jpg', 'm_nr01_g.jpg', 'm_nr02_g.jpg', 'm_nr03_g.jpg', 'm_nr04_g.jpg', 'm_nr05_g.jpg', 'm_nr06_g.jpg', 'm_nr07_g.jpg', 'm_nr08_g.jpg', 'm_nr09_g.jpg', 'm_nr10_g.jpg',
   'twoyears.jpg', 'hunger.png',
-  'end_ppuri_g.jpg', 'end_somun_g.jpg', 'end_seowon_g.jpg', 'end_gomjae_g.jpg', 'end_cheonsu_g.jpg', 'end_haengryeo_g.jpg', 'seal_yangban.png'];
+  'end_ppuri_g.jpg', 'end_somun_g.jpg', 'end_seowon_g.jpg', 'end_gomjae_g.jpg', 'end_bp_g.jpg', 'end_cheonsu_g.jpg', 'end_haengryeo_g.jpg', 'seal_yangban.png'];
 const preloaded = PRELOAD.map(f => { const im = new Image(); im.decoding = 'async'; im.src = 'img/' + f; if (im.decode) im.decode().catch(() => {}); return im; });
 function render() {
   closeGloss();
@@ -454,13 +477,14 @@ function render() {
   glUsed = new Set();
   let h = '', curSet = false;
   const mark = () => { if (curSet) return ''; curSet = true; return ' id="cur"'; };
-  const ci = catImg(ev.id); if (ci) h += `<img class="art cat" src="${ci}" alt="">`;
+  const sk = SKETCH[ev.id], ci = sk || EV_IMG_AT[ev.id] ? null : catImg(ev.id);
+  if (sk) h += `<img class="art sketch" src="img/${sk}.png" alt="">`; else if (ci) h += `<img class="art cat" src="${ci}" alt="">`;
   h += `<div class="dhead"><div class="date">${SEASONS[S.turn % 12].replace('·', ' · ')}</div><div class="orn"><i></i><b></b><i></i></div><div class="where">${intro ? '한양' : S.region} · ${korAge(S.age)} 살</div></div>`;
   if (S.notes.length && !intro) h += `<div class="notes">${S.notes.map(n => `<p class="note">${gl(n.text)}</p>${n.fx ? `<p class="fx">${fxHtml(n.fx)}</p>` : ''}`).join('')}${S.notes.some(n => n.text.includes('굶었다')) ? '<img class="hungry" src="img/hunger.png" alt="">' : ''}</div>`;
   // 한 이벤트 안에서는 본문 → 고른 선택지 → 결과 → 다음 장면이 아래로 이어지고, 새로 붙는 글은 한 글자씩 찍힌다
   log.forEach((e, i) => {
     const nw = i >= shown.n, ty = nw ? ' ty' : '';
-    if (e.t === 'body') h += (i ? `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>` : '') + talk(e.texts).map(t => `<p class="${ty}">${gl(t)}</p>`).join('');
+    if (e.t === 'body') h += (i ? `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>` : '') + bodyHtml(ev.id, e.sc != null ? e.sc : log.slice(0, i).filter(x => x.t === 'body').length, e.texts, ty);
     else if (e.t === 'pick') h += `<p class="picked${ty}"${nw ? mark() : ''}>— ${esc(e.label)}</p>`;
     else h += e.segs.map(sg => sg.t === 'fx' ? `<p class="fx${ty}">${fxHtml(sg.text)}</p>` : talkLines(sg.text).map(t => `<p class="${ty}">${gl(t)}</p>`).join('')).join('');
   });
@@ -474,7 +498,7 @@ function render() {
   } else {
     const nw = shown.body !== ev.scene, ty = nw ? ' ty' : '';
     if (log.length) h += `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>`;
-    h += talk(sceneBody(S)).map(t => `<p class="${ty}">${gl(t)}</p>`).join('');
+    h += bodyHtml(ev.id, ev.scene, sceneBody(S), ty);
     shown.body = ev.scene;
     const cs = choiceView(S, ev.id, ev.scene, ev.path).filter(c => !c.hidden);
     rows = cs.map(c => ({ label: c.label, sub: c.cond, attr: c.enabled ? `data-no="${c.no}"` : 'disabled' }));
@@ -525,7 +549,7 @@ function typeOut() {
   const step = () => {
     if (i >= els.length) { typer = null; ch.style.visibility = 'visible'; return; }
     const e = els[i]; e.style.visibility = 'visible';
-    if (e.classList.contains('fx') || e.classList.contains('sep') || e.classList.contains('picked')) {
+    if (e.classList.contains('fx') || e.classList.contains('sep') || e.classList.contains('picked') || e.tagName === 'IMG') {
       e.innerHTML = htmls[i]; follow(e); i++; j = 0;
       typer.t = setTimeout(step, e.classList.contains('picked') ? 320 : PARA_MS); return;
     }
@@ -561,8 +585,9 @@ function trailHtml() {
     const btns = c.lamps.map((l, i) => `<button type="button" class="lampbtn${i === pi ? ' pick' : ''}" data-lamp="${i}" data-chain="${esc(c.name)}" aria-label="${i + 1}번째 초롱${l.on ? '' : ' (꺼짐)'}" aria-pressed="${i === pi}">${lamp(l.on)}</button>`).join('');
     return `<div class="ln${c.done ? ' done' : ''}${c.fresh ? ' new' : ''}${pi >= 0 ? ' picked' : ''}"><div class="hd"><b>${esc(c.name)}</b><span class="lamps">${btns}</span></div><p>${pi >= 0 ? `<span class="nth">${pi ? korNum(pi + 1).replace(/하나$/, '한') : '첫'}째 초롱</span>` : ''}${esc(shown.text)}</p><small>${korAge(shown.age)} 살${shown.region ? ' · ' + esc(shown.region) : ''}</small></div>`;
   };
-  const on = list.filter(c => !c.done), off = list.filter(c => c.done);
-  return `<div class="trail">${on.length ? '<h4>이어지는 이야기</h4>' + on.map(row).join('') : ''}${off.length ? '<h4>끝난 이야기</h4>' + off.map(row).join('') : ''}</div>`;
+  // 엔딩으로 이어지는 줄기(사연.md의 '(큰 이야기)')는 끝나도 맨 위 칸에 남는다
+  const main = list.filter(c => c.main), on = list.filter(c => !c.main && !c.done), off = list.filter(c => !c.main && c.done);
+  return `<div class="trail">${main.length ? '<div class="main"><h4>큰 이야기</h4>' + main.map(row).join('') + '</div>' : ''}${on.length ? '<h4>이어지는 이야기</h4>' + on.map(row).join('') : ''}${off.length ? '<h4>끝난 이야기</h4>' + off.map(row).join('') : ''}</div>`;
 }
 
 function renderPanel() {
