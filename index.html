@@ -139,7 +139,10 @@ button{font-family:inherit;color:inherit}
 .dex>span{background:rgba(138,125,102,.18);border:1px dashed var(--rule)}.dex.locked b{color:var(--rule);letter-spacing:2px}
 /* 맨 끝에 둔다(.story 기본 여백보다 뒤에 와야 함). 가로로 넓은 화면(PC): 바탕·그림·위 띠는 화면을 꽉 채우고, 글과 선택지만 720px 폭으로 가운데에 둔다 */
 @media (orientation:landscape){.book{max-width:none;box-shadow:none}
-.story,#choices{padding-left:max(22px,calc((100% - 720px)/2));padding-right:max(22px,calc((100% - 720px)/2))}}
+.story{padding-left:max(22px,calc((100% - 720px)/2));padding-right:max(22px,calc((100% - 720px)/2))}
+/* 선택지 붓줄은 양옆 끝까지, 글만 720px 안에 */
+#choices{padding-left:0;padding-right:0}.ch{padding-left:calc(max(22px,(100% - 720px)/2) + 28px);padding-right:calc(max(22px,(100% - 720px)/2) + 28px)}
+.ch:not([disabled]):active::before,.ch.sel::before{left:calc(max(22px,(100% - 720px)/2) + 4px)}}
 /* 어려운 단어 풀이: 점선 밑줄, 누르면 작은 풀이 상자 */
 .gl{border-bottom:1.5px dotted var(--sub);cursor:pointer;padding-bottom:1px}
 .gl:hover,.gl:focus-visible{background:rgba(138,125,102,.16);outline:none}
