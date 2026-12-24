@@ -169,6 +169,24 @@ button{font-family:inherit;color:inherit}
 .lamp{height:34px;width:auto;flex:none;pointer-events:none}.lamp.on{filter:drop-shadow(0 0 3px rgba(255,190,90,.7))}
 /* 맨 끝에 둔다(.story p{margin:0 0 12px}보다 뒤). 세로 화면: 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
 @media (orientation:portrait){#story>p,#story>.dhead,#story>.sep,#story>h1,#story>h2,#story>ul,#story>.note{margin-right:18px}}
+/* 컴퓨터 화면: 눈에서 멀어 글씨가 작고 가늘어 보이므로 글자를 키우고 먹을 짙게 하고, 글 뒤 그림을 눌러 준다(사용자 요청 2026-12-24). 글자 크기 설정(--fs)은 여기에 곱해진다 */
+@media (min-width:700px) and (min-height:500px){
+:root{--ink:#1C1712;--sub:#3F3729;--col:820px}
+.story{padding-left:max(22px,calc((100% - var(--col))/2));padding-right:max(22px,calc((100% - var(--col))/2))}
+.ch,.more{padding-left:calc(max(22px,(100% - var(--col))/2) + 28px);padding-right:calc(max(22px,(100% - var(--col))/2) + 28px)}
+.ch:not([disabled]):active::before,.ch.sel::before{left:calc(max(22px,(100% - var(--col))/2) + 4px)}
+.story p,.ch{font-weight:800}.ch[disabled]{font-weight:700}
+.story p{font-size:calc(21px*var(--fs,1));word-break:keep-all;margin-bottom:15px}
+.story .fx{font-size:calc(19px*var(--fs,1))}.story .note{font-size:calc(17px*var(--fs,1))}.story .picked{font-size:calc(18px*var(--fs,1))}
+.story .life p{font-size:calc(19.5px*var(--fs,1))}.life small{font-size:16px}
+.ch{font-size:calc(20px*var(--fs,1))}.ch small{font-size:calc(16px*var(--fs,1))}.more{font-size:18px}.btn{font-size:19px}
+.where{font-size:18px}.stat small{font-size:14px}.stat b{font-size:18px}
+.pop,.sheet p,.gbox,.toast{font-size:17px}.pop h3,.gbox b{font-size:18px}.gbox{width:min(360px,calc(100% - 16px))}
+.hint,.story .fullhint{font-size:15px}.item .in,.row,.list,.trail .ln,.setrow b,.sheet .x{font-size:18px}.tabs button{font-size:18px}.side .x,.use{font-size:16px}.seg button{font-size:14.5px}
+.trail h4,.trail .hd b,.trail .ln small,.trail .nth{font-size:15px}
+.dex b{font-size:18px}.dex p{font-size:16.5px}.dex small{font-size:15px}
+#season::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(232,222,198,.62) calc(50% - var(--col)/2 - 30px),rgba(232,222,198,.62) calc(50% + var(--col)/2 + 30px),transparent)}
+}
 </style>
 </head>
 <body>
