@@ -292,6 +292,29 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .book.title #story .fullhint{margin-top:10px}
 }
 @media (min-aspect-ratio:1/1) and (max-height:480px){.book.title .roll{padding-top:6px;padding-bottom:8px}.book.title #story{padding-bottom:6px}.book.title #story h1{font-size:44px;margin-bottom:2px}.book.title .ch{min-height:46px;padding-top:4px;padding-bottom:4px}.book.title .ch small{font-size:12.5px}}
+/* 안개: 다음 이벤트로 넘어갈 때(ui.js withMist). 앞 이야기는 오른쪽부터 옅어지고 꼭 그만큼 다음 이야기가 짙어진다. 두 가리개를 더하면 늘 1이라 밝기가 튀지 않는다 */
+#mist{position:absolute;inset:0;z-index:5;pointer-events:none;view-transition-name:mist;background:url(img/mist.webp) 0 50%/170% 112% no-repeat}
+::view-transition-new(mist){animation-name:mistOver;animation-timing-function:linear}
+@keyframes mistOver{0%,100%{opacity:0}50%{opacity:.35}}
+.misting #scroll{view-transition-name:story}.misting #season{view-transition-name:season}.misting .bar{view-transition-name:bar}
+::view-transition{pointer-events:none}
+::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:1s;animation-timing-function:ease-in-out}
+::view-transition-old(story),::view-transition-new(story){animation-name:mistPass;mix-blend-mode:plus-lighter;-webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+::view-transition-old(story){-webkit-mask-image:linear-gradient(90deg,#000 33.3%,transparent 66.6%);mask-image:linear-gradient(90deg,#000 33.3%,transparent 66.6%)}
+::view-transition-new(story){-webkit-mask-image:linear-gradient(90deg,transparent 33.3%,#000 66.6%);mask-image:linear-gradient(90deg,transparent 33.3%,#000 66.6%)}
+@keyframes mistPass{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+/* 짙은 안개: 시작 화면에서 게임으로 들어갈 때(ui.js withFog) */
+#fog{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;view-transition-name:fog}
+#fog i{position:absolute;top:-15%;left:0;width:230%;height:130%;background:url(img/mist_deep.webp) center/100% 100%;opacity:0;animation:fogPass 1.1s linear both}
+#fog i+i{animation-name:fogPass2}
+@keyframes fogPass{0%{transform:translateX(45%);opacity:0}32%,60%{opacity:1}100%{transform:translateX(-100%);opacity:0}}
+@keyframes fogPass2{0%{transform:translateX(60%) scaleY(-1);opacity:0}38%,62%{opacity:1}100%{transform:translateX(-85%) scaleY(-1);opacity:0}}
+.fogging::view-transition-group(*),.fogging::view-transition-old(*),.fogging::view-transition-new(*){animation-duration:1.1s;animation-timing-function:linear}
+.fogging::view-transition-new(fog){animation-name:none}
+.fogging::view-transition-old(root){animation-name:fogOld;mix-blend-mode:plus-lighter}
+.fogging::view-transition-new(root){animation-name:fogNew;mix-blend-mode:plus-lighter}
+@keyframes fogOld{0%,36%{opacity:1}60%,100%{opacity:0}}
+@keyframes fogNew{0%,36%{opacity:0}60%,100%{opacity:1}}
 </style>
 </head>
 <body>
@@ -781,9 +804,9 @@ function setBg(url) { const b = $('book'); b.classList.toggle('bgart', !!url); i
 // 받은 그림은 art에 붙들어 둔다(놓으면 브라우저가 버리고 다시 받을 수 있다)
 const coverArt = n => `cover${n}${matchMedia(WIDE).matches ? 'w' : ''}_c.jpg`;
 // 화면 부품: 종이·붓·끈·매듭·아이콘·계절 바탕과 지금 표지
-const UI_ART = [coverArt(coverNo), 'paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
+const UI_ART = [coverArt(coverNo), 'mist_deep.webp', 'paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
   'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
-  'hunger_c.png', 'seal_yangban.png', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg', 'map_c.jpg', 'twoyears_c.jpg'];
+  'hunger_c.png', 'seal_yangban.png', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg', 'map_c.jpg', 'twoyears_c.jpg', 'mist.webp'];
 const art = new Map(); // 주소 → Image
 let wish = [], fetching = 0;
 const ready = src => { const im = art.get(src); return !!im && im.complete && im.naturalWidth > 0; };
@@ -991,7 +1014,7 @@ function typeOut() {
   typer = { t: null, finish };
   // 고른 선택지가 이야기 칸 맨 위로 미끄러져 올라간 뒤 글을 찍는다
   if (cur && scrollTo > box.scrollTop + 1) glide(scrollTo, Math.min(700, 340 + (scrollTo - box.scrollTop) * .5), step);
-  else { if (cur) box.scrollTop = scrollTo; step(); }
+  else { if (cur) box.scrollTop = scrollTo; if (typeWait) typer.t = setTimeout(step, typeWait); else step(); }
 }
 
 // 지나온 길(연보): 나이·도가 앞줄과 같으면 다시 적지 않는다. 그 일에 전용 삽화가 있으면 작게 붙인다. 마지막 줄은 엔딩
@@ -1113,6 +1136,43 @@ function toast(t) {
 function top() { $('scroll').scrollTop = 0; }
 function toCur() { const c = document.getElementById('cur'); if (c) c.scrollIntoView({ block: 'start' }); else top(); }
 function after() { if (S && S.rs == null) S.rs = Math.floor(Math.random() * 4294967296) | 0; save(); render(); renderPanel(); if (view === 'play' && S) lookAhead(S); }
+// 다음 이벤트로 넘어갈 때: 앞 이야기가 안개에 스미듯 한쪽부터 옅어지고 그 자리에 다음 이야기가 겹쳐 떠오른다(style.css 「안개」).
+// 두 화면이 늘 겹쳐 있어 빈 종이가 비치는 순간이 없다(사용자 지적 "번쩍 하고 사라지는게 눈에 밟혀").
+// 같은 이벤트 안에서 글이 이어질 때는 쓰지 않는다. 동작 줄이기를 켠 기기에서는 바로 바뀐다
+const MIST_MS = 1000;
+let misting = false, mistNo = 0, typeWait = 0; // typeWait: 다음 이야기가 웬만큼 떠오른 뒤 글을 찍기 시작한다
+function withMist(change) {
+  const b = $('book'), sc = $('scroll');
+  if (calm()) { change(); return; }
+  misting = true;
+  if (!document.startViewTransition) { // 화면 전환 기능이 없는 옛 브라우저: 차례로 옅어졌다 떠오른다
+    const out = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(() => { misting = false; try { change(); } finally { out.cancel(); sc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-in-out' }); } }, 350);
+    return;
+  }
+  const no = ++mistNo; b.classList.add('misting');
+  const mist = Object.assign(document.createElement('div'), { id: 'mist' }); mist.setAttribute('aria-hidden', 'true');
+  const v = document.startViewTransition(() => { misting = false; b.append(mist); typeWait = MIST_MS * .55; try { change(); } finally { typeWait = 0; } });
+  v.ready.catch(() => {});
+  v.finished.finally(() => { mist.remove(); if (no === mistNo) b.classList.remove('misting'); });
+}
+// 시작 화면에서 게임으로 들어갈 때: 짙은 안개 두 겹이 지나가며 가린 사이에 바뀐다(사용자 결정)
+const FOG_MS = 1100;
+function withFog(change) {
+  if (calm()) { change(); return; }
+  misting = true;
+  const fog = Object.assign(document.createElement('div'), { id: 'fog', innerHTML: '<i></i><i></i>' }); fog.setAttribute('aria-hidden', 'true');
+  const turn = wait => { misting = false; typeWait = wait; try { change(); } finally { typeWait = 0; } };
+  if (!document.startViewTransition) {
+    document.body.append(fog);
+    setTimeout(() => turn(FOG_MS * .25), FOG_MS * .48); setTimeout(() => fog.remove(), FOG_MS);
+    return;
+  }
+  const html = document.documentElement; html.classList.add('fogging');
+  const v = document.startViewTransition(() => { document.body.append(fog); turn(FOG_MS * .75); });
+  v.ready.catch(() => {});
+  v.finished.finally(() => { fog.remove(); html.classList.remove('fogging'); });
+}
 // 고른 도로 떠나면 나올 이야기부터 본다
 function lookTravel(r) {
   const n = copy(S); dice = n;
@@ -1121,6 +1181,7 @@ function lookTravel(r) {
 }
 
 document.addEventListener('click', e => {
+  if (misting) return; // 넘어가는 동안 두 번 눌리지 않게
   const g = e.target.closest('.gl');
   if (g) { if (document.querySelector('.gbox') && document.querySelector('.gbox').dataset.w === g.dataset.gl) closeGloss(); else { openGloss(g); document.querySelector('.gbox').dataset.w = g.dataset.gl; } return; }
   if (document.querySelector('.gbox')) { closeGloss(); if (!e.target.closest('button')) return; }
@@ -1148,8 +1209,8 @@ document.addEventListener('click', e => {
     if (d === 'open') { const id = $('pick').value; S.ev = { id, how: '시험', scene: 0, path: {}, result: null }; S.seen[id] = (S.seen[id] || 0) + 1; panel = null; }
     after(); return;
   }
-  if (t.dataset.go) { const how = picking; picking = null; panel = null; if (how === 'skip') skipBlocked(S); else proceed(S); travel(S, t.dataset.go); after(); top(); return; }
-  if (t.dataset.skill) { raiseSkill(S, t.dataset.skill); toast(`${t.dataset.skill} +1`); after(); top(); return; }
+  if (t.dataset.go) { const how = picking, to = t.dataset.go; picking = null; panel = null; renderPanel(); withMist(() => { if (how === 'skip') skipBlocked(S); else proceed(S); travel(S, to); after(); top(); }); return; }
+  if (t.dataset.skill) { raiseSkill(S, t.dataset.skill); toast(`${t.dataset.skill} +1`); withMist(() => { after(); top(); }); return; }
   if (t.dataset.no) {
     t.classList.add('sel'); shown.n = (S.ev.log || []).length + 1; // 지금 보이는 장면 본문은 이미 찍힌 글로 친다
     const r = choose(S, +t.dataset.no), card = EV[S.ev.id];
@@ -1160,15 +1221,15 @@ document.addEventListener('click', e => {
   const a = t.dataset.act;
   if (a === 'unfold') { const b = $('scroll'); moving = null; b.scrollTo({ top: b.scrollHeight, behavior: calm() ? 'auto' : 'smooth' }); return; }
   if (a === 'new' && view === 'title') { const d = load(); if (d && !d.S.over) { panel = 'renew'; renderPanel(); return; } } // 걷던 판이 있으면 한 번 더 묻는다
-  if (a === 'new' || a === 'renew') { picking = null; panel = null; walkAdd(); S = newGame({ replay: playedBefore() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); return; }
-  if (a === 'cont') { const d = load(); S = d.S; view = d.view === 'title' ? 'play' : d.view; instant = true; after(); return; }
+  if (a === 'new' || a === 'renew') { picking = null; panel = null; renderPanel(); walkAdd(); withFog(() => { S = newGame({ replay: playedBefore() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); }); return; }
+  if (a === 'cont') { const d = load(); withFog(() => { S = d.S; view = d.view === 'title' ? 'play' : d.view; instant = true; after(); }); return; }
   if (a === 'dex') { if (S && S.over) S = null; view = 'dex'; render(); top(); return; }
   if (a === 'title') { coverNo = pickCover(); view = 'title'; render(); top(); walkLoad(); return; }
   if (a === 'full') { toggleFull(); return; }
   if (a === 'travel') { picking = t.dataset.how; goSel = null; panel = 'go'; renderPanel(); return; }
   if (a === 'sound') { bgmUnlocked = true; if ((t.dataset.on === '1') !== soundOn) toggleSound(); else if (soundOn) bgmPlay(); renderPanel(); return; }
-  if (a === 'skip') { skipBlocked(S); after(); top(); return; }
-  if (a === 'next') { const r = proceed(S); if (r === 'over') view = 'ending'; after(); if (r !== 'scene') top(); return; }
+  if (a === 'skip') { withMist(() => { skipBlocked(S); after(); top(); }); return; }
+  if (a === 'next') { const r = proceed(S); if (r === 'over') view = 'ending'; if (r === 'scene') after(); else withMist(() => { after(); top(); }); return; }
   if (a === 'life') { lifeAll = false; view = 'life'; after(); top(); return; }
   if (a === 'lifeall') { lifeAll = !lifeAll; render(); top(); return; }
   if (a === 'credits') {
