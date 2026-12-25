@@ -430,6 +430,26 @@ const DEX_TOTAL = DEX.reduce((n, d) => n + d.items.length, 0);
 // 도입 이벤트 건너뛰기: 한 번이라도 새 판을 시작했으면 다음 판부터 건너뛰기 선택지가 보인다
 const PLAYED_KEY = 'joseon-roadmovie-played';
 function playedBefore() { try { const p = !!localStorage.getItem(PLAYED_KEY); localStorage.setItem(PLAYED_KEY, '1'); return p; } catch (e) { return false; } }
+// 길을 나선 사람 세기 (Firebase Firestore, 사용자의 다른 게임들과 같은 프로젝트의 stats/joseon-road 문서)
+// 새 판을 시작할 때마다 n에 1을 더한다. 보안 규칙이 1씩 올리기만 허용한다. 닿지 않으면 숫자만 안 보이고 게임은 그대로다.
+// 세는 것은 공개 주소에서만 하고(시험 판은 빼려고), 수를 읽어 보이는 것은 어디서나 한다.
+const WALK_KEY = 'AIzaSyA8-MGweBNch69FOFpxgpK2CxsLuvaIfl4'; // 웹 API 키 (공개용)
+const WALK_DOC = 'projects/seryn-onboarding/databases/(default)/documents/stats/joseon-road';
+const WALK_API = 'https://firestore.googleapis.com/v1/';
+let walked = 0;
+function walkLoad() {
+  fetch(`${WALK_API}${WALK_DOC}?key=${WALK_KEY}`).then(r => r.ok ? r.json() : null).then(j => {
+    walked = Math.max(walked, Number(j && j.fields && j.fields.n && j.fields.n.integerValue) || 0);
+    const el = $('walked'); if (el) { el.textContent = walkText(); if (!typer) place(); }
+  }).catch(() => {});
+}
+function walkText() { return walked ? ` · 지금까지 ${walked.toLocaleString('ko-KR')}명이 나섰다` : ''; }
+function walkAdd() {
+  if (location.hostname !== '8524865.github.io') return;
+  fetch(`${WALK_API}${WALK_DOC.replace(/\/stats\/.*/, '')}:commit?key=${WALK_KEY}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{ transform: { document: WALK_DOC, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }] }) })
+    .then(r => { if (r.ok && walked) walked++; }).catch(() => {});
+}
 function dexLoad() { try { return JSON.parse(localStorage.getItem(DEX_KEY)) || {}; } catch (e) { return {}; } }
 function dexRecord(o) {
   const d = dexLoad(), r = d[o.id] || { n: 0, age: o.endAge };
@@ -788,7 +808,7 @@ function render() {
   if (view === 'title') {
     const saved = load();
     st.innerHTML = `<h1>길 위의 조선</h1>`;
-    const rows = [{ label: '길을 나선다', sub: '새로 시작', attr: 'data-act="new"' }];
+    const rows = [{ label: '길을 나선다', subHtml: `새로 시작<span id="walked">${walkText()}</span>`, attr: 'data-act="new"' }];
     const dex = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => dex[id]).length;
     rows.push({ label: '엔딩 도감', sub: `모은 엔딩 ${got} / ${DEX_TOTAL}`, attr: 'data-act="dex"' });
     rows.push(SET_ROW);
@@ -1089,10 +1109,10 @@ document.addEventListener('click', e => {
   const a = t.dataset.act;
   if (a === 'unfold') { const b = $('scroll'); moving = null; b.scrollTo({ top: b.scrollHeight, behavior: calm() ? 'auto' : 'smooth' }); return; }
   if (a === 'new' && view === 'title') { const d = load(); if (d && !d.S.over) { panel = 'renew'; renderPanel(); return; } } // 걷던 판이 있으면 한 번 더 묻는다
-  if (a === 'new' || a === 'renew') { picking = null; panel = null; S = newGame({ replay: playedBefore() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); return; }
+  if (a === 'new' || a === 'renew') { picking = null; panel = null; walkAdd(); S = newGame({ replay: playedBefore() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); return; }
   if (a === 'cont') { const d = load(); S = d.S; view = d.view === 'title' ? 'play' : d.view; instant = true; after(); return; }
   if (a === 'dex') { if (S && S.over) S = null; view = 'dex'; render(); top(); return; }
-  if (a === 'title') { coverNo = pickCover(); view = 'title'; render(); top(); return; }
+  if (a === 'title') { coverNo = pickCover(); view = 'title'; render(); top(); walkLoad(); return; }
   if (a === 'full') { toggleFull(); return; }
   if (a === 'travel') { picking = t.dataset.how; goSel = null; panel = 'go'; renderPanel(); return; }
   if (a === 'sound') { bgmUnlocked = true; if ((t.dataset.on === '1') !== soundOn) toggleSound(); else if (soundOn) bgmPlay(); renderPanel(); return; }
@@ -1117,7 +1137,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (panel || pop)) { panel = null; picking = null; pop = null; renderHead(); renderPanel(); } });
 
 window.addEventListener('resize', () => { if (S && view !== 'title') renderHead(); if (!typer) place(); });
-render();
+render(); walkLoad();
 }
 </script>
 </body>
