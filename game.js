@@ -3005,7 +3005,7 @@ function pickEvent(s) {
   const world = Object.keys(META).filter(id => {
     const w = META[id].world; if (!w || !EV[id]) return false;
     if (w.season != null && s.turn % 12 !== w.season) return false;
-    return placeOk(s, id) && appearOk(s, id) && rand() * 100 < worldP(s, id);
+    return placeOk(s, id) && appearOk(s, id) && rand() * 100 < worldP(s, id) * worldAgain(s, id);
   });
   const sure = world.filter(id => worldP(s, id) >= 100); // 꼭 나와야 하는 세상 이벤트(60년 뒤 살별)가 먼저
   const wl = sure.length ? sure : world;
@@ -3049,8 +3049,15 @@ function itemsOf(id) {
   if (!ITEM_EV[id]) ITEM_EV[id] = [].concat(...EV[id].scenes.map(sc => sc.choices.filter(c => c.req && c.req['봇짐']).map(c => c.req['봇짐'].split('/'))).flat());
   return ITEM_EV[id];
 }
+// 이 판에서 한 번 본 이벤트는 다시 볼 일이 거의 없게 가중치를 낮춘다. 막지는 않아서 한 도에 오래 있어도 바닥나지 않는다 (사용자 결정 2026-12-25)
+// 이야기가 이어지는 갈래(엔딩·세력·신분·사연·일행)는 그대로 두고, 신분 가운데 줄거리와 상관없는 것만 낮춘다
+const SEEN_W = 0.05, SEEN_WORLD = 0.3; // 세상 이벤트는 가중치가 아니라 확률을 3할로
+const STORY_CAT = ['엔딩', '세력', '신분', '사연', '일행'];
+const SIDE_STORY = ['신분-양반-16', '신분-양반-20', '신분-양반-21', '신분-양반-23'];
+function seenDown(s, id) { return s.seen[id] > 0 && (!STORY_CAT.includes(META[id].cat) || SIDE_STORY.includes(id)); }
+function worldAgain(s, id) { return s.seen[id] > 0 && worldP(s, id) < 100 ? SEEN_WORLD : 1; } // 60년 뒤 살별(100%)은 그대로
 function pickW(s, id) {
-  const w = META[id].w * (!isLandRegion(id) ? 1 : s.turn < PROTECT_TURNS ? REGION_EARLY : REGION_BOOST);
+  const w = META[id].w * (seenDown(s, id) ? SEEN_W : 1) * (!isLandRegion(id) ? 1 : s.turn < PROTECT_TURNS ? REGION_EARLY : REGION_BOOST);
   if ((s.itemUsed || {})[id]) return w;
   return itemsOf(id).some(n => hasItem(s, n)) ? w * ITEM_BOOST : w;
 }
