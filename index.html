@@ -107,6 +107,7 @@ button{font-family:inherit;color:inherit}
 .list{margin:6px 0 0;padding:0;list-style:none;font-size:15px}.list li{padding:7px 0;border-bottom:1px solid var(--rule)}
 /* 삽화 */
 .art{display:block;width:calc(100% + 44px);margin:-14px -22px 6px;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.art{transition:opacity .4s}.art.late{opacity:0}
 .art.endimg{aspect-ratio:3/2;object-fit:cover;-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent)}
 .art.endimg.after{margin:10px -22px 0;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 94%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 94%,transparent)}
 .art.sketch{width:66%;max-width:340px;margin:2px auto 12px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
@@ -470,6 +471,7 @@ function load() {
     if (d && d.S) {
       if (!d.S.bag) d.S.bag = d.S.marks['서찰을 태움'] ? {} : { '아버지의 서찰': 1 }; // 봇짐이 생기기 전 저장
       if (!d.S.trail) trailFromMarks(d.S); // 사연 탭이 생기기 전 저장
+      if (d.S.rs == null) d.S.rs = (d.S.turn * 2654435761 + d.S.hp * 40503 + d.S.coin) | 0; // 주사위 씨앗이 생기기 전 저장
       return d;
     }
   } catch (e) {}
@@ -727,7 +729,7 @@ const EV_IMG_AT = {
 function bodyHtml(id, sc, texts, ty) {
   const at = EV_IMG_AT[id], ci = at && at[0] === sc && catImg(id);
   const k = ci ? texts.findIndex(x => x.startsWith(at[1])) : -1;
-  return texts.map((x, i) => (i === k ? `<img class="art mid${ty}" src="${ci}" alt="">` : '') + talkLines(x).map(t => `<p class="${ty}">${gl(t)}</p>`).join('')).join('');
+  return texts.map((x, i) => (i === k ? `<img class="art mid${ty}${lateCls(ci)}" src="${ci}" alt="" decoding="sync">` : '') + talkLines(x).map(t => `<p class="${ty}">${gl(t)}</p>`).join('')).join('');
 }
 // 대표 그림: 전용 삽화가 없는 일반·지역 이벤트가 돌려 쓴다. 갈래마다·도마다 10장(img/<이름>_c.jpg, 이름2_c … 이름10_c)
 const GROUP_ART = { '일반-길': 'cat_gil', '일반-인연': 'cat_inyeon', '일반-기연': 'cat_giyeon', '지역-한양': 'reg_hanyang', '지역-경기': 'reg_gyeonggi', '지역-충청': 'reg_chungcheong', '지역-전라': 'reg_jeolla', '지역-경상': 'reg_gyeongsang', '지역-강원': 'reg_gangwon', '지역-황해': 'reg_hwanghae', '지역-평안': 'reg_pyeongan', '지역-함경': 'reg_hamgyeong', '지역-제주': 'reg_jeju' };
@@ -775,26 +777,67 @@ function setCover(on) {
   b.prepend(c);
 }
 function setBg(url) { const b = $('book'); b.classList.toggle('bgart', !!url); if (url) b.style.setProperty('background-image', `linear-gradient(rgba(232,222,198,.5),rgba(232,222,198,.8)), url(${url})`, 'important'); else b.style.removeProperty('background-image'); }
-// 그림 미리 받기: 처음 열 때 모든 그림을 받아 두고 풀어 둬서 화면이 바뀔 때 바로 뜨게 한다
-const PRELOAD = ['paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
-  ...[1, 2, 3].map(n => `cover${n}${matchMedia(WIDE).matches ? 'w' : ''}_c.jpg`), 'cat_gil_c.jpg', 'cat_inyeon_c.jpg', 'cat_giyeon_c.jpg', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg',
-  'map_c.jpg', 'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
-  'm_ds00_c.jpg', 'm_hw00_c.jpg', 'm_ip00_c.jpg', 'm_mj00_c.jpg', 'm_dd00_c.jpg', 'm_busang_c.jpg', 'm_gaekju_c.jpg', 'm_anak_c.jpg', 'm_gwangdae_c.jpg', 'm_pyesa_c.jpg', 'm_nr_join_c.jpg', 'm_nr_night_c.jpg', 'm_nr_village_c.jpg', 'm_nr01_c.jpg', 'm_nr02_c.jpg', 'm_nr03_c.jpg', 'm_nr04_c.jpg', 'm_nr05_c.jpg', 'm_nr06_c.jpg', 'm_nr07_c.jpg', 'm_nr08_c.jpg', 'm_nr09_c.jpg', 'm_nr10_c.jpg',
-  'twoyears_c.jpg', 'hunger_c.png',
-  'end_ppuri_c.jpg', 'end_somun_c.jpg', 'end_seowon_c.jpg', 'end_gomjae_c.jpg', 'end_bp_c.jpg', 'end_bada_c.jpg', 'end_cheonsu_c.jpg', 'end_haengryeo_c.jpg', 'end_hoengsa_c.jpg', 'seal_yangban.png'];
-const preloaded = PRELOAD.map(f => { const im = new Image(); im.decoding = 'async'; im.src = 'img/' + f; if (im.decode) im.decode().catch(() => {}); return im; });
-// 일행 삽화는 장수가 많아 처음에 다 받지 않고, 그 일행이 따라온 뒤에 미리 받는다 (이쁜이는 헤어진 뒤에도 다시 만난다)
-const PARTY_ART = { '누렁이가 따라옴': 'm_nr1', '돌쇠가 따라옴': 'm_ds', '황 노인이 따라옴': 'm_hw', '이쁜이가 따라옴': 'm_ip', '이쁜이와 헤어짐': 'm_ip', '묵재가 따라옴': 'm_mj', '뚝보가 따라옴': 'm_dd' };
-const partyLoaded = {};
-function preloadParty() {
-  for (const mark in PARTY_ART) {
-    const pre = PARTY_ART[mark];
-    if (partyLoaded[pre] || !S.marks[mark]) continue;
-    partyLoaded[pre] = Object.values(EV_IMG).filter(n => n.startsWith(pre)).map(n => { const im = new Image(); im.decoding = 'async'; im.src = artFile(n); return im; });
-  }
+// 그림 미리 받기: 화면 부품은 처음에 바로 받고, 이야기 삽화는 다음 턴과 다다음 턴에 나올 것만 앞서 받는다(아래 lookAhead).
+// 받은 그림은 art에 붙들어 둔다(놓으면 브라우저가 버리고 다시 받을 수 있다)
+const coverArt = n => `cover${n}${matchMedia(WIDE).matches ? 'w' : ''}_c.jpg`;
+// 화면 부품: 종이·붓·끈·매듭·아이콘·계절 바탕과 지금 표지
+const UI_ART = [coverArt(coverNo), 'paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
+  'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
+  'hunger_c.png', 'seal_yangban.png', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg', 'map_c.jpg', 'twoyears_c.jpg'];
+const art = new Map(); // 주소 → Image
+let wish = [], fetching = 0;
+const ready = src => { const im = art.get(src); return !!im && im.complete && im.naturalWidth > 0; };
+const lateCls = src => ready(src) ? '' : ' late'; // 아직 덜 받은 삽화는 위에서부터 그려지지 않게 가렸다가 다 받으면 서서히 띄운다
+function pull(src, then) {
+  const im = new Image(); im.decoding = 'async'; art.set(src, im);
+  im.onload = () => then && then();
+  im.onerror = () => { art.delete(src); then && then(); };
+  im.src = src;
 }
+// 한꺼번에 네 장까지만 받아 지금 보는 화면의 그림을 막지 않는다
+function wantArt(src) { if (src && !art.has(src) && !wish.includes(src)) { wish.push(src); pumpArt(); } }
+function pumpArt() {
+  while (fetching < 4 && wish.length) { const src = wish.shift(); if (art.has(src)) continue; fetching++; pull(src, () => { fetching--; pumpArt(); }); }
+}
+// 앞날 미리 보기: 이 판의 주사위는 판에 적힌 씨앗(S.rs)으로 굴려서, 판을 베껴 굴려 보면 진짜와 똑같은 이야기가 나온다.
+// 지금 고를 수 있는 선택지마다 베낀 판으로 나아가 다음 턴, 다다음 턴에 나올 이야기의 삽화만 받는다
+let dice = null; // 지금 굴리는 베낀 판. 없으면 진짜 판(S)
+RNG = () => {
+  const s = dice || S; if (!s || s.rs == null) return Math.random();
+  let a = s.rs = (s.rs + 0x6D2B79F5) | 0;
+  a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61);
+  return ((a ^ (a >>> 14)) >>> 0) / 4294967296;
+};
+const copy = s => JSON.parse(JSON.stringify(s));
+let plan = 0;
+const AHEAD = 2, AHEAD_STEPS = 80;
+// 판 하나를 한 걸음 나아가게 해 이어질 판들을 돌려준다. t는 지금부터 몇 턴 뒤인가
+function aheadStep({ s, t }) {
+  if (s.over) { wantArt(endImg(s.over.id)); return []; }
+  if (s.skillUp) return Object.keys(s.skills).map(k => { const n = copy(s); raiseSkill(n, k); return { s: n, t }; });
+  if (!s.ev) { startTurn(s); wantArt(catImg(s.ev.id)); return t + 1 < AHEAD ? [{ s, t: t + 1 }] : []; }
+  if (s.ev.result) { proceed(s); return [{ s, t }]; }
+  const open = choiceView(s, s.ev.id, s.ev.scene, s.ev.path).filter(c => c.enabled && !c.hidden);
+  if (!open.length) { skipBlocked(s); return [{ s, t }]; }
+  return open.map(c => { const n = copy(s); choose(n, c.no); return { s: n, t }; });
+}
+// 가까운 턴부터 조금씩 나눠 본다(한꺼번에 하면 화면이 멈칫한다). 판이 바뀌면 하던 것은 버리고 새로 본다
+function lookAhead(from) {
+  const my = ++plan, near = [{ s: copy(from), t: 0 }], far = []; let n = 0;
+  wish = []; if (from.ev) wantArt(catImg(from.ev.id));
+  const step = () => {
+    if (my !== plan || n++ >= AHEAD_STEPS) return;
+    const x = near.shift() || far.shift(); if (!x) return;
+    dice = x.s; let next = []; try { next = aheadStep(x); } catch (e) { console.warn('앞날 보기', e); } finally { dice = null; }
+    next.forEach(y => (y.t ? far : near).push(y));
+    setTimeout(step, 20);
+  };
+  setTimeout(step, 0);
+}
+document.addEventListener('load', e => { if (e.target.classList && e.target.classList.contains('late')) e.target.classList.remove('late'); }, true);
+document.addEventListener('error', e => { if (e.target.classList && e.target.classList.contains('late')) e.target.classList.remove('late'); }, true);
+UI_ART.forEach(f => pull('img/' + f));
 function render() {
-  if (view === 'play' && S) preloadParty();
   closeGloss();
   $('book').classList.toggle('title', view === 'title');
   if (typer) { clearTimeout(typer.t); typer = null; }
@@ -807,6 +850,8 @@ function render() {
   setBg(view === 'ending' && ART.end === 'bg' && S && S.over ? endImg(S.over.id) : null);
   if (view === 'title') {
     const saved = load();
+    if (saved && saved.S && !saved.S.over) lookAhead(saved.S); else plan++;
+    wantArt(catImg('신분-양반-00')); // 새 판의 첫 이야기
     st.innerHTML = `<h1>길 위의 조선</h1>`;
     const rows = [{ label: '길을 나선다', subHtml: `새로 시작<span id="walked">${walkText()}</span>`, attr: 'data-act="new"' }];
     const dex = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => dex[id]).length;
@@ -825,7 +870,7 @@ function render() {
   if (view === 'ending') {
     const o = S.over;
     if (!o.dex) { dexRecord(o); o.dex = true; save(); }
-    const src = endImg(o.id), img = src ? `<img class="art endimg${ART.end === 'bottom' ? ' after' : ''}" src="${src}" alt="">` : '';
+    const src = endImg(o.id), img = src ? `<img class="art endimg${ART.end === 'bottom' ? ' after' : ''}${lateCls(src)}" src="${src}" alt="" decoding="sync">` : '';
     st.innerHTML = `${ART.end === 'top' ? img : ''}<h1>${esc(o.name)}</h1><p>${esc(o.line)}</p>${(glUsed = new Set(), talk(o.lines).map(t => `<p>${gl(t)}</p>`).join(''))}${ART.end === 'bottom' ? img : ''}`;
     ch.innerHTML = choiceRows([{ label: '지나온 길을 돌아본다', attr: 'data-act="life"' }]); place();
     return;
@@ -860,7 +905,7 @@ function render() {
   let h = '', curSet = false;
   const mark = () => { if (curSet) return ''; curSet = true; return ' id="cur"'; };
   const sk = SKETCH[ev.id], ci = sk || EV_IMG_AT[ev.id] ? null : catImg(ev.id);
-  if (sk) h += `<img class="art sketch" src="img/${sk}.png" alt="">`; else if (ci) h += `<img class="art cat" src="${ci}" alt="">`;
+  if (sk) h += `<img class="art sketch" src="img/${sk}.png" alt="">`; else if (ci) h += `<img class="art cat${lateCls(ci)}" src="${ci}" alt="" decoding="sync">`;
   h += `<div class="dhead"><div class="date">${SEASONS[S.turn % 12].replace('·', ' · ')}</div><div class="orn"><i></i><b></b><i></i></div><div class="where">${intro ? '한양' : S.region} · ${korAge(S.age)} 살</div></div>`;
   if (S.notes.length && !intro) h += `<div class="notes">${S.notes.map(n => `<p class="note">${gl(n.text)}</p>${n.fx ? `<p class="fx">${fxHtml(n.fx)}</p>` : ''}`).join('')}${S.notes.some(n => n.text.includes('굶었다')) ? '<img class="hungry" src="img/hunger_c.png" alt="">' : ''}</div>`;
   // 한 이벤트 안에서는 본문 → 고른 선택지 → 결과 → 다음 장면이 아래로 이어지고, 새로 붙는 글은 한 글자씩 찍힌다
@@ -1067,7 +1112,13 @@ function toast(t) {
 }
 function top() { $('scroll').scrollTop = 0; }
 function toCur() { const c = document.getElementById('cur'); if (c) c.scrollIntoView({ block: 'start' }); else top(); }
-function after() { save(); render(); renderPanel(); }
+function after() { if (S && S.rs == null) S.rs = Math.floor(Math.random() * 4294967296) | 0; save(); render(); renderPanel(); if (view === 'play' && S) lookAhead(S); }
+// 고른 도로 떠나면 나올 이야기부터 본다
+function lookTravel(r) {
+  const n = copy(S); dice = n;
+  try { if (picking === 'skip') skipBlocked(n); else proceed(n); travel(n, r); } finally { dice = null; }
+  lookAhead(n);
+}
 
 document.addEventListener('click', e => {
   const g = e.target.closest('.gl');
@@ -1076,12 +1127,12 @@ document.addEventListener('click', e => {
   if (typer && e.target.closest('#story')) { stopTyping(); return; }
   const t = e.target.closest('button'); if (!t) { if (pop && !e.target.closest('.pop')) { pop = null; renderHead(); } return; }
   if (t.dataset.pop) { pop = pop === t.dataset.pop ? null : t.dataset.pop; renderHead(); return; }
-  if (t.id === 'buy') { if (buyFood(S)) toast(`행량 +1   엽전 −${RULES.foodPrice}`); save(); renderHead(); return; }
+  if (t.id === 'buy') { if (buyFood(S)) toast(`행량 +1   엽전 −${RULES.foodPrice}`); save(); renderHead(); lookAhead(S); return; }
   if (pop && !t.closest('.pop')) { pop = null; }
   if (t.dataset.panel) { panel = t.dataset.panel; lampPick = null; useSel = null; if (panel === 'bag') tab = 'bag'; renderPanel(); renderHead(); return; }
   if (t.dataset.set) { setOpt(t.dataset.set, t.dataset.val); renderPanel(); if (!typer) place(); return; }
   if (t.dataset.use) { useSel = useSel === t.dataset.use ? null : t.dataset.use; const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return; }
-  if (t.dataset.pick) { goSel = t.dataset.pick; renderPanel(); return; }
+  if (t.dataset.pick) { goSel = t.dataset.pick; lookTravel(goSel); renderPanel(); return; }
   if (t.hasAttribute('data-close')) { panel = null; picking = null; renderPanel(); return; }
   if (t.dataset.lamp != null && t.dataset.chain != null) {
     const i = +t.dataset.lamp, name = t.dataset.chain;
