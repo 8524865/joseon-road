@@ -19,7 +19,7 @@ function pickCover() {
   return no;
 }
 var coverNo = pickCover();
-document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `img/cover${coverNo}_c.jpg` }));
+document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', href: `img/cover${coverNo}${matchMedia('(min-aspect-ratio:7/10)').matches ? 'w' : ''}_c.jpg` }));
 </script>
 <link rel="preload" as="image" href="img/brush_thick_1.png">
 <link rel="preload" as="image" href="img/brush_thin_1.png">
@@ -107,11 +107,6 @@ button{font-family:inherit;color:inherit}
 .list{margin:6px 0 0;padding:0;list-style:none;font-size:15px}.list li{padding:7px 0;border-bottom:1px solid var(--rule)}
 /* 삽화 */
 .art{display:block;width:calc(100% + 44px);margin:-14px -22px 6px;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
-.art.cover{aspect-ratio:2/3;object-fit:cover;object-position:50% 45%;max-height:clamp(250px,calc(100vh - 400px),56vh);-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
-.art.cover.c1{object-position:50% 62%}
-/* 낮은 화면·넓은 화면은 그림이 많이 잘리므로 나그네가 보이는 높이에 맞춘다 */
-@media (max-height:740px),(min-width:640px){.art.cover.c1{object-position:50% 57%}.art.cover.c2{object-position:50% 88%}.art.cover.c3{object-position:50% 72%}}
-.art.cover.has-save{max-height:clamp(250px,calc(100vh - 460px),50vh)}
 .art.endimg{aspect-ratio:3/2;object-fit:cover;-webkit-mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent);mask-image:linear-gradient(transparent,#000 6%,#000 82%,transparent)}
 .art.endimg.after{margin:10px -22px 0;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 94%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 94%,transparent)}
 .art.sketch{width:66%;max-width:340px;margin:2px auto 12px;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
@@ -256,6 +251,46 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .dex b{font-size:18px}.dex p{font-size:16.5px}.dex small{font-size:15px}
 #season::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(232,222,198,.62) calc(50% - var(--col)/2 - 30px),rgba(232,222,198,.62) calc(50% + var(--col)/2 + 30px),transparent)}
 }
+/* 표지: 그림이 뒤에 깔리고 제목·선택지가 그 위에 놓인다. 맨 끝에 둔다(글자 크기 규칙보다 뒤) */
+#cover{position:absolute;inset:0;z-index:0;overflow:hidden;--wash:232,222,198;--cut:calc(var(--ch,200px) - 34px);background:rgb(var(--wash))}
+#cover img{display:block;width:100%;height:calc(100% - var(--cut));object-fit:cover;object-position:50% 86%}
+#cover.c2 img{object-position:50% 100%}
+/* 세로 화면: 위는 제목 자리를 살짝 누르고, 아래는 그림이 바탕색으로 번지며 끝나 선택지가 그 위에 놓인다 */
+#cover::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent calc(100% - var(--cut) - 110px),rgba(var(--wash),.75) calc(100% - var(--cut) - 36px),rgb(var(--wash)) calc(100% - var(--cut) - 2px)),linear-gradient(rgba(var(--wash),.7),rgba(var(--wash),.45) max(60px,9vh),transparent max(140px,20vh))}
+.book.night #cover{--wash:22,32,48}
+.book.title #season,.book.title .bar{display:none}
+.book.title #story{display:flex;flex-direction:column}.book.title #story>*{margin-right:0}
+.book.title #story h1{margin:4px 0 6px;font-size:clamp(48px,min(13.5vw,9vh),92px)}
+.book.title #story p{margin-bottom:0;font-size:calc(min(3.7vw,21px)*var(--fs,1));line-height:1.6;text-shadow:0 0 5px rgba(var(--wash2),.9),0 0 10px rgba(var(--wash2),.8)}
+.book.title{--wash2:240,232,212}.book.night{--wash2:14,22,36}
+.book.night #story{color:#F3EAD3}
+.book.title #story .fullhint{margin-top:auto;padding:6px 10px;background:rgba(232,222,198,.86);color:var(--sub);font-size:13px;text-shadow:none}
+@media (max-height:600px) and (max-aspect-ratio:7/10){.book.title #story h1{font-size:44px}}
+/* 한지 상자는 그림 위에 떠 보여 없애고, 글자와 옅은 붓줄만 그림 위에 얹는다(사용자 요청 2026-12-25) */
+.book.title #choices{background:none}.book.title .ctop{display:none}
+.book.title .ch{padding:9px 24px;text-shadow:0 0 6px rgba(var(--wash2),.95),0 0 14px rgba(var(--wash2),.85)}
+.book.title .ch small{font-size:.74em}
+.book.title .cwrap+.cwrap .brush{height:4px;top:-2px;opacity:.4;-webkit-mask-image:linear-gradient(90deg,#000 55%,transparent);mask-image:linear-gradient(90deg,#000 55%,transparent)}
+.book.night .ch{color:#F3EAD3}.book.night .ch small{color:#D6CDB8}
+.book.night .cwrap .brush{filter:invert(1) sepia(.3)}
+@media (hover:hover){.book.title .ch:hover{color:var(--seal)}.book.night .ch:hover{color:#F2B07A}}
+/* 네모에 가까운 화면(태블릿 세로)도 가로 그림: 나그네가 보이는 오른쪽에 맞춘다 */
+@media (min-aspect-ratio:7/10){#cover img,#cover.c2 img{object-position:80% 70%}}
+/* 넓은 화면: 그림이 화면을 가득 채우고, 글과 선택지는 왼쪽에 한 칸으로 */
+@media (min-aspect-ratio:1/1){
+#cover img{height:100%}
+#cover::after{background:linear-gradient(90deg,rgba(var(--wash),.78),rgba(var(--wash),.52) 26%,transparent 52%)}
+.book.title{--side:clamp(20px,6vw,130px);--wide:clamp(270px,34vw,470px)}
+.book.title .roll{overflow:visible;padding:14px 0 clamp(14px,6vh,72px) var(--side);width:calc(var(--side) + var(--wide))}
+.book.title #story{padding:0 0 18px;justify-content:flex-end;width:max-content;max-width:calc(56vw - var(--side))}
+.book.title #story h1{font-size:clamp(52px,7vw,104px);margin:0 0 10px;white-space:nowrap}
+.book.title #story p{font-size:calc(clamp(15.5px,1.5vw,21px)*var(--fs,1));line-height:1.65}
+.book.title #choices{position:relative;bottom:auto}
+.book.title .ch{padding:9px 4px;font-size:calc(clamp(18px,1.55vw,28px)*var(--fs,1))}
+.book.title .ch:not([disabled]):active::before,.book.title .ch.sel::before{left:-16px}
+.book.title #story .fullhint{margin-top:10px}
+}
+@media (min-aspect-ratio:1/1) and (max-height:480px){.book.title .roll{padding-top:6px;padding-bottom:8px}.book.title #story{padding-bottom:6px}.book.title #story h1{font-size:44px;margin-bottom:2px}.book.title .ch{min-height:46px;padding-top:4px;padding-bottom:4px}.book.title .ch small{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -546,6 +581,7 @@ function place(rise) {
   const full = ch.offsetHeight, band = more ? more.offsetTop + more.offsetHeight : full;
   st.style.minHeight = pin == null ? '' : Math.max(0, pin + box.clientHeight - full) + 'px';
   ch.style.setProperty('--dip', Math.max(0, full - band) + 'px');
+  $('book').style.setProperty('--ch', full + 'px');
   follow();
   if (rise && !calm() && ch.animate) { // 글이 다 찍히면 보이는 만큼만 아래에서 밀려 올라온다
     const seen = box.getBoundingClientRect().bottom - ch.getBoundingClientRect().top;
@@ -596,8 +632,8 @@ $('scroll').addEventListener('touchstart', () => { held = true; stopGlide(); }, 
 for (const n of ['touchend', 'touchcancel']) window.addEventListener(n, e => { if (!e.touches.length) { held = false; restSoon(); } }, { passive: true });
 $('scroll').addEventListener('wheel', stopGlide, { passive: true });
 
-// 삽화 배치: 주소 뒤에 ?cover=bg&end=bottom 처럼 붙이면 시안을 바꿔 볼 수 있다
-const ART = Object.assign({ cover: 'top', end: 'top' }, Object.fromEntries(new URLSearchParams(location.search)));
+// 삽화 배치: 주소 뒤에 ?end=bottom 처럼 붙이면 시안을 바꿔 볼 수 있다
+const ART = Object.assign({ end: 'top' }, Object.fromEntries(new URLSearchParams(location.search)));
 const END_IMG = { '뿌리': 'ppuri', '소문': 'somun', '세력-01': 'seowon', '세력-02': 'gomjae', '세력-03': 'bp', '바다': 'bada', '천수': 'cheonsu', '행려': 'haengryeo', '횡사': 'hoengsa' };
 // 그림 이름 → 파일 (이름 끝 _c는 컬러)
 function artFile(n) { return `img/${n}.jpg`; }
@@ -706,10 +742,22 @@ function setSeason(on) {
   let el = $('season'); if (!el) { el = document.createElement('div'); el.id = 'season'; el.setAttribute('aria-hidden', 'true'); $('book').prepend(el); }
   el.style.backgroundImage = on ? `linear-gradient(rgba(232,222,198,.76),rgba(232,222,198,.76)), url(img/season_${Math.floor((S.turn % 12) / 3) + 1}_c.jpg)` : '';
 }
+// 표지: 세로 화면은 선택지 위까지 세로 그림, 넓은 화면은 화면 가득 가로 그림(*w_c). 글과 선택지는 그림 위에 놓인다(style.css 「표지」)
+const WIDE = '(min-aspect-ratio:7/10)';
+function setCover(on) {
+  let c = $('cover'); const b = $('book');
+  b.classList.toggle('night', on && coverNo === 3);
+  if (!on) { if (c) c.remove(); return; }
+  if (c && c.dataset.no === String(coverNo)) return;
+  if (c) c.remove();
+  c = Object.assign(document.createElement('div'), { id: 'cover', className: `c${coverNo}` }); c.dataset.no = coverNo;
+  c.innerHTML = `<picture><source media="${WIDE}" srcset="img/cover${coverNo}w_c.jpg"><img src="img/cover${coverNo}_c.jpg" alt="${COVER_ALT[coverNo - 1]}"></picture>`;
+  b.prepend(c);
+}
 function setBg(url) { const b = $('book'); b.classList.toggle('bgart', !!url); if (url) b.style.setProperty('background-image', `linear-gradient(rgba(232,222,198,.5),rgba(232,222,198,.8)), url(${url})`, 'important'); else b.style.removeProperty('background-image'); }
 // 그림 미리 받기: 처음 열 때 모든 그림을 받아 두고 풀어 둬서 화면이 바뀔 때 바로 뜨게 한다
 const PRELOAD = ['paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
-  'cover1_c.jpg', 'cover2_c.jpg', 'cover3_c.jpg', 'cat_gil_c.jpg', 'cat_inyeon_c.jpg', 'cat_giyeon_c.jpg', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg',
+  ...[1, 2, 3].map(n => `cover${n}${matchMedia(WIDE).matches ? 'w' : ''}_c.jpg`), 'cat_gil_c.jpg', 'cat_inyeon_c.jpg', 'cat_giyeon_c.jpg', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg',
   'map_c.jpg', 'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
   'm_ds00_c.jpg', 'm_hw00_c.jpg', 'm_ip00_c.jpg', 'm_mj00_c.jpg', 'm_dd00_c.jpg', 'm_busang_c.jpg', 'm_gaekju_c.jpg', 'm_anak_c.jpg', 'm_gwangdae_c.jpg', 'm_pyesa_c.jpg', 'm_nr_join_c.jpg', 'm_nr_night_c.jpg', 'm_nr_village_c.jpg', 'm_nr01_c.jpg', 'm_nr02_c.jpg', 'm_nr03_c.jpg', 'm_nr04_c.jpg', 'm_nr05_c.jpg', 'm_nr06_c.jpg', 'm_nr07_c.jpg', 'm_nr08_c.jpg', 'm_nr09_c.jpg', 'm_nr10_c.jpg',
   'twoyears_c.jpg', 'hunger_c.png',
@@ -735,11 +783,11 @@ function render() {
   renderHead();
   const st = $('story'), ch = $('choices');
   setSeason(view === 'play' && !!S);
-  setBg(view === 'title' && ART.cover === 'bg' ? `img/cover${coverNo}_c.jpg` : view === 'ending' && ART.end === 'bg' && S && S.over ? endImg(S.over.id) : null);
+  setCover(view === 'title');
+  setBg(view === 'ending' && ART.end === 'bg' && S && S.over ? endImg(S.over.id) : null);
   if (view === 'title') {
     const saved = load();
-    st.innerHTML = `${ART.cover === 'top' ? `<img class="art cover c${coverNo}${saved && saved.S && !saved.S.over ? ' has-save' : ''}" src="img/cover${coverNo}_c.jpg" alt="${COVER_ALT[coverNo - 1]}">` : ''}<h1>길 위의 조선</h1>
-      <p>열다섯에 나선 길이 어디서 끝날지는 아무도 모른다.<br>팔도의 주막과 고갯길에서, 한 사람의 평생이 쓰인다.</p>`;
+    st.innerHTML = `<h1>길 위의 조선</h1>`;
     const rows = [{ label: '길을 나선다', sub: '새로 시작', attr: 'data-act="new"' }];
     const dex = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => dex[id]).length;
     rows.push({ label: '엔딩 도감', sub: `모은 엔딩 ${got} / ${DEX_TOTAL}`, attr: 'data-act="dex"' });
