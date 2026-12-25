@@ -4,4 +4,4 @@
 
 ▶ 플레이: https://8524865.github.io/joseon-road/
 
-이 저장소에는 플레이에 필요한 파일(`index.html`, `game.js`, `img/`)만 들어 있습니다.
+이 저장소에는 플레이에 필요한 파일(`index.html`, `game.js`, `img/`, `audio/`, `fonts/`)만 들어 있습니다.
