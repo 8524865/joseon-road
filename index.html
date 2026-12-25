@@ -13,6 +13,8 @@
 <link rel="preload" as="image" href="img/cover_g.jpg">
 <link rel="preload" as="image" href="img/brush_thick_1.png">
 <link rel="preload" as="image" href="img/brush_thin_1.png">
+<link rel="preload" as="font" type="font/woff2" href="fonts/gil_myeongjo_400.woff2" crossorigin media="(min-width:700px) and (min-height:500px)">
+<link rel="preload" as="font" type="font/woff2" href="fonts/gil_myeongjo_700.woff2" crossorigin media="(min-width:700px) and (min-height:500px)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Brush+Script&display=swap">
 <style>
 /* VOICE: 애수와 농담, 길 위의 기록. IDEA: 노정기 — 떠돌이가 한지에 적는 길의 기록.
@@ -169,9 +171,13 @@ button{font-family:inherit;color:inherit}
 .lamp{height:34px;width:auto;flex:none;pointer-events:none}.lamp.on{filter:drop-shadow(0 0 3px rgba(255,190,90,.7))}
 /* 맨 끝에 둔다(.story p{margin:0 0 12px}보다 뒤). 세로 화면: 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
 @media (orientation:portrait){#story>p,#story>.dhead,#story>.sep,#story>h1,#story>h2,#story>ul,#story>.note{margin-right:18px}}
+/* 나눔명조의 힌팅이 윈도우에서 「은·흔·렵」 같은 글자의 가로획을 흐리게 하거나 뭉갠다. 힌팅을 지운 사본을 컴퓨터 화면에만 쓴다(tools/font.py). 없는 글자는 나눔명조로 */
+@font-face{font-family:'Gil Myeongjo';font-weight:400;font-display:swap;src:url(fonts/gil_myeongjo_400.woff2) format('woff2')}
+@font-face{font-family:'Gil Myeongjo';font-weight:700 800;font-display:swap;src:url(fonts/gil_myeongjo_700.woff2) format('woff2')}
 /* 컴퓨터 화면: 눈에서 멀어 글씨가 작고 가늘어 보이므로 글자를 키우고 먹을 짙게 하고, 글 뒤 그림을 눌러 준다(사용자 요청 2026-12-24). 굵기 800은 획이 많은 글자(횃·혔·렸)가 뭉개져 쓰지 않는다. */
 @media (min-width:700px) and (min-height:500px){
 :root{--ink:#1C1712;--sub:#3F3729;--col:820px}
+body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .story{padding-left:max(22px,calc((100% - var(--col))/2));padding-right:max(22px,calc((100% - var(--col))/2))}
 .ch,.more{padding-left:calc(max(22px,(100% - var(--col))/2) + 28px);padding-right:calc(max(22px,(100% - var(--col))/2) + 28px)}
 .ch:not([disabled]):active::before,.ch.sel::before{left:calc(max(22px,(100% - var(--col))/2) + 4px)}
