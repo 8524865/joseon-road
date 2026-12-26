@@ -98,6 +98,9 @@ button{font-family:inherit;color:inherit}
 .story .fx{color:var(--fx);font-size:calc(16px*var(--fs,1));margin:-2px 0 12px;letter-spacing:.5px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .story .fxi{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}.story .fi{width:24px;height:24px;object-fit:contain}
 .story .note{font-size:calc(14px*var(--fs,1));color:var(--sub);margin:0}.story .note+.fx{margin-bottom:6px}
+/* 지난 이야기: 이어지는 이벤트의 본문 위 (화면_규칙 2) */
+.recap{margin:2px 0 18px;padding:1px 0 2px 12px;border-left:2px solid var(--seal);font-size:calc(14.5px*var(--fs,1));line-height:1.65;color:var(--sub);word-break:keep-all}
+.recap b{display:block;color:var(--seal);font-size:.92em}.recap span{display:block}.recap .pk{color:var(--ink)}
 .story .notes{border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:14px}
 .story .picked{font-size:calc(15px*var(--fs,1));color:var(--sub);margin:4px 0 12px;font-weight:700}
 #cur{scroll-margin-top:8px}
@@ -176,18 +179,23 @@ button{font-family:inherit;color:inherit}
 .trail h4{margin:6px 0 0;font-size:13px;color:var(--sub);font-weight:700}
 .trail .ln{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.7}
 .trail .ln p{margin:0}
-.trail .hd{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.trail .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px}
 .trail .hd b{font-size:14px;white-space:nowrap}
 .trail .ln.new .hd b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--seal);margin-right:7px;vertical-align:middle}
 .trail .ln small{display:block;margin-top:2px;font-size:11px;color:var(--sub)}
 .trail .ln.done{color:var(--rule)}.trail .ln.done .lamp{opacity:.45}
 .trail .main{border:1.5px solid var(--seal);border-radius:4px;padding:2px 10px 0;margin:8px 0 4px}.trail .main h4{color:var(--seal);margin-top:6px}.trail .main .ln:last-child{border-bottom:0}.trail .main .ln.done{color:var(--sub)}
-.trail .lamps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px}
+.trail .nm{background:none;border:0;padding:4px 0;margin:-4px 0;font:inherit;color:inherit;white-space:nowrap;cursor:pointer;text-align:left}
+.trail .nm i{font-style:normal;font-size:11px;color:var(--sub);margin-left:8px;border-bottom:1px solid var(--rule)}
+.trail .steps{list-style:none;margin:8px 0 0;padding:0}.trail .steps li{display:flex;gap:9px;position:relative;padding-bottom:14px;word-break:keep-all}
+.trail .steps li:last-child{padding-bottom:2px}.trail .steps li:not(:last-child)::before{content:"";position:absolute;left:11px;top:38px;bottom:0;width:1px;background:var(--rule)}.trail .steps li.dim:not(:last-child)::before{top:0}
+.trail .steps .lp{flex:none;width:23px;text-align:center}.trail .steps small{margin:0}.trail .steps .pk{color:var(--sub);font-size:.92em}
+.trail .lamps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;margin-left:auto}
 .lampbtn{background:none;border:0;padding:2px 1px 4px;margin:0;cursor:pointer;line-height:0;border-bottom:2px solid transparent}.lampbtn.pick{border-bottom-color:var(--seal)}
 .trail .nth{display:block;font-size:11px;color:var(--seal)}
 .lamp{height:34px;width:auto;flex:none;pointer-events:none}.lamp.on{filter:drop-shadow(0 0 3px rgba(255,190,90,.7))}
 /* 맨 끝에 둔다(.story p{margin:0 0 12px}보다 뒤). 세로 화면: 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
-@media (orientation:portrait){#story>p,#story>.dhead,#story>.sep,#story>h1,#story>h2,#story>ul,#story>.note{margin-right:18px}}
+@media (orientation:portrait){#story>p,#story>.dhead,#story>.sep,#story>h1,#story>h2,#story>ul,#story>.note,#story>.recap{margin-right:18px}}
 /* 지나온 길: 엔딩 뒤 연보. 왼쪽 먹선에 점을 찍고, 마지막 엔딩 줄만 주홍 */
 .life{margin:14px 0 0;padding:0 0 4px 18px;list-style:none;border-left:1.5px solid var(--rule)}
 .life li{position:relative;margin:0 0 14px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
@@ -248,7 +256,7 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .where{font-size:18px}.stat small{font-size:14px}.stat b{font-size:18px}
 .pop,.sheet p,.gbox,.toast{font-size:17px}.pop h3,.gbox b{font-size:18px}.gbox{width:min(360px,calc(100% - 16px))}
 .hint,.story .fullhint{font-size:15px}.item .in,.row,.list,.trail .ln,.setrow b,.sheet .x{font-size:18px}.tabs button{font-size:18px}.side .x,.use{font-size:16px}.seg button{font-size:14.5px}
-.trail h4,.trail .hd b,.trail .ln small,.trail .nth{font-size:15px}
+.trail h4,.trail .hd b,.trail .ln small,.trail .nth{font-size:15px}.trail .nm i{font-size:14px}.recap{font-size:calc(18px*var(--fs,1))}
 .dex b{font-size:18px}.dex p{font-size:16.5px}.dex small{font-size:15px}
 #season::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(232,222,198,.62) calc(50% - var(--col)/2 - 30px),rgba(232,222,198,.62) calc(50% + var(--col)/2 + 30px),transparent)}
 }
@@ -761,16 +769,16 @@ const ART_PICK = {
   '일반-길': '0317124042219440027305332099434916592584961730179205356',
   '일반-인연': '123601594788139915408661166236458299036004758205408277875455557744622296',
   '일반-기연': '132352120154775246645876591933',
-  '지역-한양': '22645070550942587185853989-8792172-09396051-9711612572698879011825759400535364848986214600292688115011079053157420413809801470531986866505982132622292',
-  '지역-경기': '72784884432532071781707817019616110072526068636787015626920396791370511156665288812712605761079690--56209212784267312487556215603632124071623717801262',
-  '지역-충청': '333441159126933783755661381604663585707608500978936563671586571257050641899066164663653501372201936-44444987389767540038126303577750696196074009749605',
-  '지역-전라': '033994455604280914673159646445427494895009184780818778514909908102188404178811477091876990071809018991144897098464868713756018790590180094134171938100',
-  '지역-경상': '838332249346459843478086346798384236626775329364687472037858963874243510946272665346762431567433535-66071462737748476347564839697678475833759834597647',
-  '지역-강원': '444296288795353709134737251004013501070531170719537501030702827101242715707401761011701716705020417-01770174901770482101577017802212550921701271702123',
-  '지역-황해': '000337333756490273211355887565135129884869858691181684251255221051628381525958821052853655031522519-81258123247548422191221788983123843578121584322131',
-  '지역-평안': '044588733184684614868638046330411418101163572862333180311848005198001870124318617034814335301810118-60804403068250711298500178520648543010566084018058',
-  '지역-함경': '7664384559609965916557144512536456438119653636536996558359451133313569501135936969113567346699331---21682337981139999536426918114163647159899131731986',
-  '지역-제주': '703332361542128521164285767053112868882143342777796818141424624488811155496285442468121418428334827723253122137839441254432320822423156927687371692873'
+  '지역-한양': '22645070550942587185853989-8795172-29336051-971161257269887901182575940053986488890221460029168811501107905215742041380980147053198686650598213262229222812',
+  '지역-경기': '72784884432532071781707817017616110072526068636787015626920396791370591656666288812712605761079690--5620921278426731248755621560363212407162371780126271',
+  '지역-충청': '333441159126933783755661381604663585707608500978936563671586571257050641899066164663653501372201936-444449873897675400381263035777506961960740097496054',
+  '지역-전라': '0339944556042809146731596464454274948150091847808187785199099081021884041788114770918769900718090189911448970984648687137560187905901800941341719381003',
+  '지역-경상': '838332249346459843478086346798384236626775329364687572037858963874243510946272665346762431567433535-6607146273774847634756483969767847583375983459764727',
+  '지역-강원': '444296288795353709134737251004013501070531170719537591030702827101242715707401761011701716705020417-017701749017704821015770178022125509217012717021239',
+  '지역-황해': '000337333756490273211355887565135129884869858693181684251255221051628381525958821052853655031522519-812581232475484221912217889831238435781215843221311',
+  '지역-평안': '044588733184684614868038046330411418101163572862333180311848005198001870124318617034814335301810118-608044030682507112985001785206485430105660840180581',
+  '지역-함경': '7664384559609965916557144512536456438119653636536996558359451133313569501138936969113567346699331---216823379811399995364269181141636471598991317319869',
+  '지역-제주': '703332361542128521124285767053112868882143342777796818141424624488811155496285442468121418428334827723253122137835449254432320822423156927687371692873'
 };
 function groupImg(id) {
   const m = /^(.+)-(\d+)$/.exec(id), name = m && GROUP_ART[m[1]];
@@ -931,6 +939,7 @@ function render() {
   if (sk) h += `<img class="art sketch" src="img/${sk}.png" alt="">`; else if (ci) h += `<img class="art cat${lateCls(ci)}" src="${ci}" alt="" decoding="sync">`;
   h += `<div class="dhead"><div class="date">${SEASONS[S.turn % 12].replace('·', ' · ')}</div><div class="orn"><i></i><b></b><i></i></div><div class="where">${intro ? '한양' : S.region} · ${korAge(S.age)} 살</div></div>`;
   if (S.notes.length && !intro) h += `<div class="notes">${S.notes.map(n => `<p class="note">${gl(n.text)}</p>${n.fx ? `<p class="fx">${fxHtml(n.fx)}</p>` : ''}`).join('')}${S.notes.some(n => n.text.includes('굶었다')) ? '<img class="hungry" src="img/hunger_c.png" alt="">' : ''}</div>`;
+  if (ev.recap) h += `<div class="recap"><b>지난 이야기 · ${esc(ev.recap.name)}</b><span>${esc(ev.recap.text)}</span>${ev.recap.pick ? `<span class="pk">— ${esc(ev.recap.pick)}</span>` : ''}</div>`;
   // 한 이벤트 안에서는 본문 → 고른 선택지 → 결과 → 다음 장면이 아래로 이어지고, 새로 붙는 글은 한 글자씩 찍힌다
   log.forEach((e, i) => {
     const nw = i >= shown.n, ty = nw ? ' ty' : '';
@@ -1028,7 +1037,8 @@ function lifeHtml(list) {
   return `<h1>지나온 길</h1><ol class="life">${list.map(x => row(x.age, x.region, x.text, x.ev && ownImg(x.ev), '')).join('')}${row(o.endAge, S.region, o.line, endImg(o.id), 'fin')}</ol>`;
 }
 
-// 사연 탭: 이야기 줄기마다 초롱(켬·끔)과 최근 한 줄. 남은 단계는 그리지 않는다
+// 사연 탭: 이야기 줄기마다 초롱(켬·끔)과 최근 한 줄. 이름을 누르면 지나온 일이 차례로 펼쳐진다. 남은 단계는 그리지 않는다
+let openTrail = null; // 펼친 줄기 이름
 function lamp(on) { return `<img class="lamp ${on ? 'on' : 'off'}" src="img/i_lamp_${on ? 'on' : 'off2'}_c.png" alt="">`; }
 function trailNew() { return !!(S && S.trail && Object.keys(S.trail.fresh).length); }
 function trailHtml() {
@@ -1037,10 +1047,13 @@ function trailHtml() {
   if (!list.length) return '<p class="hint">아직 적을 것이 없다. 길에서 맺은 일이 이어지면 여기에 적힌다.</p>';
   // 초롱을 누르면 그 단계에 있던 일이 글 자리에 보인다. 다시 누르면 가장 최근 일로 돌아간다
   const row = c => {
+    const open = openTrail === c.name, cls = `ln${c.done ? ' done' : ''}${c.fresh ? ' new' : ''}`;
+    const name = `<button type="button" class="nm" data-open="${esc(c.name)}" aria-expanded="${open}"><b>${esc(c.name)}</b><i>${open ? '접기' : '펼치기'}</i></button>`;
+    if (open) return `<div class="${cls} open"><div class="hd">${name}</div><ol class="steps">${c.steps.map(x => `<li${x.on != null ? '' : ' class="dim"'}><span class="lp">${x.on != null ? lamp(x.on) : ''}</span><div><small>${korAge(x.age)} 살${x.region ? ' · ' + esc(x.region) : ''}</small><p>${esc(x.text)}</p>${x.pick ? `<p class="pk">— ${esc(x.pick)}</p>` : ''}</div></li>`).join('')}</ol></div>`;
     const pi = lampPick && lampPick.name === c.name && c.lamps[lampPick.i] ? lampPick.i : -1;
     const shown = pi >= 0 ? c.lamps[pi] : c;
     const btns = c.lamps.map((l, i) => `<button type="button" class="lampbtn${i === pi ? ' pick' : ''}" data-lamp="${i}" data-chain="${esc(c.name)}" aria-label="${i + 1}번째 초롱${l.on ? '' : ' (꺼짐)'}" aria-pressed="${i === pi}">${lamp(l.on)}</button>`).join('');
-    return `<div class="ln${c.done ? ' done' : ''}${c.fresh ? ' new' : ''}${pi >= 0 ? ' picked' : ''}"><div class="hd"><b>${esc(c.name)}</b><span class="lamps">${btns}</span></div><p>${pi >= 0 ? `<span class="nth">${pi ? korNum(pi + 1).replace(/하나$/, '한') : '첫'}째 초롱</span>` : ''}${esc(shown.text)}</p><small>${korAge(shown.age)} 살${shown.region ? ' · ' + esc(shown.region) : ''}</small></div>`;
+    return `<div class="${cls}${pi >= 0 ? ' picked' : ''}"><div class="hd">${name}<span class="lamps">${btns}</span></div><p>${pi >= 0 ? `<span class="nth">${pi ? korNum(pi + 1).replace(/하나$/, '한') : '첫'}째 초롱</span>` : ''}${esc(shown.text)}</p><small>${korAge(shown.age)} 살${shown.region ? ' · ' + esc(shown.region) : ''}</small></div>`;
   };
   // 엔딩으로 이어지는 줄기(사연.md의 '(큰 이야기)')는 끝나도 맨 위 칸에 남는다
   const main = list.filter(c => c.main), on = list.filter(c => !c.main && !c.done), off = list.filter(c => !c.main && c.done);
@@ -1190,7 +1203,7 @@ document.addEventListener('click', e => {
   if (t.dataset.pop) { pop = pop === t.dataset.pop ? null : t.dataset.pop; renderHead(); return; }
   if (t.id === 'buy') { if (buyFood(S)) toast(`행량 +1   엽전 −${RULES.foodPrice}`); save(); renderHead(); lookAhead(S); return; }
   if (pop && !t.closest('.pop')) { pop = null; }
-  if (t.dataset.panel) { panel = t.dataset.panel; lampPick = null; useSel = null; if (panel === 'bag') tab = 'bag'; renderPanel(); renderHead(); return; }
+  if (t.dataset.panel) { panel = t.dataset.panel; lampPick = openTrail = null; useSel = null; if (panel === 'bag') tab = 'bag'; renderPanel(); renderHead(); return; }
   if (t.dataset.set) { setOpt(t.dataset.set, t.dataset.val); renderPanel(); if (!typer) place(); return; }
   if (t.dataset.use) { useSel = useSel === t.dataset.use ? null : t.dataset.use; const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return; }
   if (t.dataset.pick) { goSel = t.dataset.pick; lookTravel(goSel); renderPanel(); return; }
@@ -1200,7 +1213,11 @@ document.addEventListener('click', e => {
     lampPick = lampPick && lampPick.name === name && lampPick.i === i ? null : { name, i };
     const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return;
   }
-  if (t.dataset.tab) { lampPick = null; tab = t.dataset.tab; renderPanel(); if (tab === 'trail') { save(); renderHead(); } return; }
+  if (t.dataset.open != null) {
+    openTrail = openTrail === t.dataset.open ? null : t.dataset.open; lampPick = null;
+    const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return;
+  }
+  if (t.dataset.tab) { lampPick = openTrail = null; tab = t.dataset.tab; renderPanel(); if (tab === 'trail') { save(); renderHead(); } return; }
   if (t.dataset.dev) {
     const d = t.dataset.dev;
     if (d === 'coin') S.coin += 5; if (d === 'food') S.food += 5; if (d === 'hp-') S.hp = Math.max(1, S.hp - 10); if (d === 'hp+') S.hp += 10;
