@@ -466,7 +466,7 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .fxl{position:absolute;inset:0;width:100%;height:100%;z-index:18;pointer-events:none}
 .fxl.edgel{inset:-4%;width:108%;height:108%;max-width:none;z-index:9;object-fit:fill}
 .fxl.inkl{z-index:40;pointer-events:auto}
-.fxl.nightl{z-index:17;pointer-events:auto;opacity:0;background:#0d1322 url(img/fx_night_2.jpg) center bottom/cover}
+.fxl.nightl{z-index:17;pointer-events:auto;opacity:0;background:#0d1322 url(img/fx_night_3.jpg) center bottom/cover}
 .fxl.warml{opacity:0}
 .fxl.lampl{inset:0 auto auto 0;width:34px;height:62px;z-index:19;opacity:0;transform-origin:50% 0}
 .lampl i{position:absolute;inset:-30px;background:radial-gradient(circle,rgba(255,178,84,.75),rgba(255,150,60,.25) 38%,transparent 66%)}
@@ -1281,7 +1281,7 @@ const fxEase = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, fxSmooth = (a
 let inkPic = null, inkCv = null;
 function fxLoad() {
   if (FXI.bits) return;
-  for (const [k, f] of [['bits', 'fx_bits_2.webp'], ['edge', 'fx_edge_2.webp'], ['on', 'fx_lamp_on_2.webp'], ['off', 'fx_lamp_off_2.webp'], ['night', 'fx_night_2.jpg']]) { FXI[k] = new Image(); FXI[k].src = 'img/' + f; }
+  for (const [k, f] of [['bits', 'fx_bits_2.webp'], ['edge', 'fx_edge_2.webp'], ['on', 'fx_lamp_on_2.webp'], ['off', 'fx_lamp_off_2.webp'], ['night', 'fx_night_3.jpg']]) { FXI[k] = new Image(); FXI[k].src = 'img/' + f; }
   fetch('img/fx_ink_1.jpg').then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b)).then(b => { inkPic = b; }).catch(() => {});
 }
 const fxOk = k => FXI[k] && FXI[k].complete && FXI[k].naturalWidth > 0;
