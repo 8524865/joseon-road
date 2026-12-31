@@ -13,6 +13,7 @@
 <script>
 // 표지 세 장 가운데 하나를 무작위로 (바로 전에 본 것은 빼고)
 function pickCover() {
+  try { if (JSON.parse(localStorage.getItem('joseon-roadmovie-set')).look === 'night') return 3; } catch (e) {} // 밤 화면이면 달밤 표지
   let old = 0; try { old = +localStorage.getItem('joseon-roadmovie-cover') || 0; } catch (e) {}
   const rest = [1, 2, 3].filter(n => n !== old), no = rest[Math.floor(Math.random() * rest.length)];
   try { localStorage.setItem('joseon-roadmovie-cover', no); } catch (e) {}
@@ -33,7 +34,11 @@ document.head.append(Object.assign(document.createElement('link'), { rel: 'prelo
 *{box-sizing:border-box;min-width:0}
 /* 글과 그림이 드래그나 길게 누르기로 잡히지 않게 한다 */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 휴대폰에서 누른 자리에 브라우저가 입히는 빛을 없앤다(뗀 뒤에 잔상이 남는다) */
+html{-webkit-tap-highlight-color:transparent}
 img,a{-webkit-user-drag:none}
+/* 그림을 꾹 눌러도 앱이나 브라우저가 그림으로 알아채지 못하게 한다(누름은 그림을 감싼 단추가 받는다) */
+img{pointer-events:none}
 html,body{margin:0;background:#CFC3A6;height:100%;overflow:hidden}
 body{color:var(--ink);font:16px/1.8 'Nanum Myeongjo',serif;overflow-x:clip}
 button{font-family:inherit;color:inherit}
@@ -45,7 +50,7 @@ button{font-family:inherit;color:inherit}
 .head{display:none}
 .dhead{margin:2px 0 16px}
 .date{display:inline-block;font-family:'Nanum Brush Script',serif;font-size:34px;line-height:1.05;letter-spacing:1px;white-space:nowrap}
-.orn{display:flex;align-items:center;gap:7px;width:160px;margin:4px 0 4px}.orn i{flex:1;height:2.5px;border-radius:2px;background:var(--accent)}.orn b{width:9px;height:9px;transform:rotate(45deg);background:var(--accent)}
+.orn{width:160px;height:7px;margin:4px 0 4px;background:var(--accent)}
 .where{font-size:15px;color:var(--sub);white-space:nowrap}
 .row2{display:grid;grid-template-columns:auto minmax(0,1fr)}
 .when{padding:6px 14px 6px 18px}
@@ -153,12 +158,16 @@ button{font-family:inherit;color:inherit}
 .dev{font-size:13px;line-height:1.5}.dev button,.dev select{font:inherit;min-height:40px;margin:0 6px 6px 0;padding:0 10px;background:none;border:1px solid var(--ink);cursor:pointer}
 .dev select{width:100%}.dev code{font-size:12px;overflow-wrap:anywhere}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 16px;font-size:14px;z-index:40;border-radius:2px}
-/* 엔딩 도감 */
+/* 도감의 길의 끝 */
 .story h2.dexg{font-family:'Nanum Brush Script',serif;font-weight:400;font-size:28px;margin:18px 0 4px;border-bottom:1px solid var(--rule)}
 .dex{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--rule)}
 .dex img,.dex>span{flex:none;width:96px;aspect-ratio:3/2;object-fit:cover;border-radius:2px}
 .dex b{display:block;font-size:16px}.dex p{margin:2px 0 0;font-size:14px;line-height:1.55}.dex small{font-size:12px;color:var(--sub)}
 .dex>span{background:rgba(138,125,102,.18);border:1px dashed var(--rule)}.dex.locked b{color:var(--rule);letter-spacing:2px}
+/* 숨은 이야기 모음: 찾은 것은 누르면 다시 읽는 단추 */
+button.dex{width:100%;background:none;border:0;border-bottom:1px dashed var(--rule);font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.dex .dt{flex:1;width:auto;aspect-ratio:auto;background:none;border:0}.dex .dt>span{display:block;margin:2px 0 0;font-size:14px;line-height:1.55}
+.hint .clue{display:block;margin-top:2px;color:var(--ink);font-style:italic}
 /* 맨 끝에 둔다(.story 기본 여백보다 뒤에 와야 함). 가로로 넓은 화면(PC): 바탕·그림·위 띠는 화면을 꽉 채우고, 글과 선택지만 720px 폭으로 가운데에 둔다 */
 @media (orientation:landscape){.book{max-width:none;box-shadow:none}
 .story{padding-left:max(22px,calc((100% - 720px)/2));padding-right:max(22px,calc((100% - 720px)/2))}
@@ -167,9 +176,14 @@ button{font-family:inherit;color:inherit}
 .ch:not([disabled]):active::before,.ch.sel::before{left:calc(max(22px,(100% - 720px)/2) + 4px)}}
 /* 어려운 단어 풀이: 점선 밑줄, 누르면 작은 풀이 상자 */
 .gl{border-bottom:1.5px dotted var(--sub);cursor:pointer;padding-bottom:1px}
-.gl:hover,.gl:focus-visible{background:rgba(138,125,102,.16);outline:none}
+@media (hover:hover){.gl:hover{background:rgba(138,125,102,.16)}}.gl:focus-visible{background:rgba(138,125,102,.16);outline:none}
 .gbox{position:absolute;z-index:15;width:min(280px,calc(100% - 16px));padding:10px 14px;background:var(--panel,#f3ead8);border:1.5px solid var(--ink);box-shadow:0 4px 14px rgba(43,38,32,.22);font-size:14.5px;line-height:1.6;text-align:left}
 .gbox b{display:block;font-size:15.5px;margin-bottom:2px}
+/* 사투리 대사: 끝에 작은 「뜻」, 누르면 바로 아래에 표준말 */
+.say{cursor:pointer}
+.say::after{content:'뜻';display:inline-block;margin-left:6px;padding:0 5px;border:1px solid transparent;border-image:var(--b-rule-box) 40/6px/3px;color:var(--sub);font-size:11.5px;font-weight:700;line-height:17px;vertical-align:2px}
+.say:focus-visible::after,.say[aria-expanded=true]::after{background:var(--sub);color:var(--panel,#f3ead8)}.say:focus{outline:none}
+.std{display:block;margin:4px 0 2px;padding-left:12px;border-image:var(--b-rule-v) 0 0 0 100%/0 0 0 5px/0 0 0 1px;border-left:1px solid transparent;color:var(--sub);font-size:.9em}
 /* 전체 화면 단추: 봇짐 창 맨 아래 */
 .sidefoot{margin-top:auto}.sidefoot .full{width:100%}
 .story .fullhint{font-size:13px;line-height:1.6;color:var(--sub);margin-top:14px}
@@ -177,22 +191,24 @@ button{font-family:inherit;color:inherit}
 .newdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--seal);margin-left:4px;vertical-align:3px}
 .stat .newdot{position:absolute;top:6px;right:10px;margin:0}.stat{position:relative}
 .trail h4{margin:6px 0 0;font-size:13px;color:var(--sub);font-weight:700}
+/* 묶음 제목은 위 묶음에서 멀리, 제 이야기에는 가까이 */
+.trail>*+h4{margin-top:32px}.trail>h4+.ln,.trail .main h4+.ln{padding-top:2px}
 .trail .ln{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.7}
 .trail .ln p{margin:0}
 .trail .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px}
 .trail .hd b{font-size:14px;white-space:nowrap}
 .trail .ln.new .hd b::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--seal);margin-right:7px;vertical-align:middle}
 .trail .ln small{display:block;margin-top:2px;font-size:11px;color:var(--sub)}
-.trail .ln.done{color:var(--rule)}.trail .ln.done .lamp{opacity:.45}
+.trail .ln.done{color:var(--rule)}
 .trail .main{border:1.5px solid var(--seal);border-radius:4px;padding:2px 10px 0;margin:8px 0 4px}.trail .main h4{color:var(--seal);margin-top:6px}.trail .main .ln:last-child{border-bottom:0}.trail .main .ln.done{color:var(--sub)}
 .trail .nm{background:none;border:0;padding:4px 0;margin:-4px 0;font:inherit;color:inherit;white-space:nowrap;cursor:pointer;text-align:left}
-.trail .nm i{font-style:normal;font-size:11px;color:var(--sub);margin-left:8px;border-bottom:1px solid var(--rule)}
-.trail .steps{list-style:none;margin:8px 0 0;padding:0}.trail .steps li{display:flex;gap:9px;position:relative;padding-bottom:14px;word-break:keep-all}
-.trail .steps li:last-child{padding-bottom:2px}.trail .steps li:not(:last-child)::before{content:"";position:absolute;left:11px;top:38px;bottom:0;width:1px;background:var(--rule)}.trail .steps li.dim:not(:last-child)::before{top:0}
+.trail .nm i{font-style:normal;font-size:11px;color:var(--sub);margin-left:8px}
+.trail span.nm{cursor:auto}.trail .pk{color:var(--sub);font-size:.92em}.trail .steps{list-style:none;margin:14px 0 0;padding:0}.trail .steps li{display:flex;gap:9px;position:relative;padding-bottom:14px;word-break:keep-all}
+.trail .steps li:last-child{padding-bottom:2px}.trail .steps li:not(:last-child)::before{content:"";position:absolute;left:9px;top:38px;bottom:0;width:5px;background:var(--b-rule-v) 50%/100% 100% no-repeat}.trail .steps li.dim:not(:last-child)::before{top:0}
 .trail .steps .lp{flex:none;width:23px;text-align:center}.trail .steps small{margin:0}.trail .steps .pk{color:var(--sub);font-size:.92em}
 .trail .lamps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;margin-left:auto}
 .lampbtn{background:none;border:0;padding:2px 1px 4px;margin:0;cursor:pointer;line-height:0;border-bottom:2px solid transparent}.lampbtn.pick{border-bottom-color:var(--seal)}
-.trail .nth{display:block;font-size:11px;color:var(--seal)}
+.trail .nth{color:var(--seal)}
 .lamp{height:34px;width:auto;flex:none;pointer-events:none}.lamp.on{filter:drop-shadow(0 0 3px rgba(255,190,90,.7))}
 /* 맨 끝에 둔다(.story p{margin:0 0 12px}보다 뒤). 세로 화면: 오른쪽 기력 끈(폭 30px) 밑으로 글이 지나가지 않게 글만 오른쪽을 비운다. 그림은 그대로 끝까지 */
 @media (orientation:portrait){#story>p,#story>.dhead,#story>.sep,#story>h1,#story>h2,#story>ul,#story>.note,#story>.recap{margin-right:18px}}
@@ -208,7 +224,6 @@ button{font-family:inherit;color:inherit}
 .cd{display:inline-flex;align-items:center;gap:3px;margin-right:12px;white-space:nowrap}.cd img{width:18px;height:18px;object-fit:contain}.cd b{font-weight:700}.cd.no b{color:var(--seal)}
 /* 접힌 선택지: 굵은 붓줄과 띠 하나만 남는다 */
 .more{position:absolute;left:0;right:0;top:7px;z-index:2;min-height:48px;padding:6px 28px;background:none;border:0;cursor:pointer;text-align:left;font-size:15px;font-weight:700;opacity:var(--band,0);pointer-events:none}
-.more::before{content:"";display:inline-block;width:8px;height:8px;margin:0 10px 3px 2px;border:solid var(--seal);border-width:0 2px 2px 0;transform:rotate(45deg);vertical-align:middle}
 .book::after{content:"";position:absolute;left:50%;bottom:9px;z-index:4;width:9px;height:9px;margin-left:-6px;border:solid var(--seal);border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0;transition:opacity .25s;pointer-events:none}.book.cut::after{opacity:1}
 #choices .cwrap{opacity:var(--rows,1)}#choices.low .cwrap{pointer-events:none}#choices.low .more{pointer-events:auto}
 .more:focus-visible,.skrow:focus-visible,.seg button:focus-visible,.map button:focus-visible{outline:2px solid var(--seal);outline-offset:-2px}
@@ -311,6 +326,16 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 ::view-transition-old(story){-webkit-mask-image:linear-gradient(90deg,#000 33.3%,transparent 66.6%);mask-image:linear-gradient(90deg,#000 33.3%,transparent 66.6%)}
 ::view-transition-new(story){-webkit-mask-image:linear-gradient(90deg,transparent 33.3%,#000 66.6%);mask-image:linear-gradient(90deg,transparent 33.3%,#000 66.6%)}
 @keyframes mistPass{from{-webkit-mask-position:0 0;mask-position:0 0}to{-webkit-mask-position:100% 0;mask-position:100% 0}}
+/* 책장(fx.js withLeaf): cut은 접힌 금의 오른쪽에 남은 앞 이야기, back은 접혀 넘어온 종이 뒷면, under는 새 이야기에 지는 그늘 */
+.leaf{position:fixed;z-index:35;overflow:hidden;pointer-events:none;contain:strict}
+.leaf>*,.leaf .in{position:absolute;left:0;transform-origin:0 50%;will-change:transform}
+.leaf .cut{overflow:hidden}.leaf .back{transform-origin:100% 50%}
+.leaf .book{box-shadow:none}.leaf .book,.leaf .book *{animation:none!important;transition:none!important}
+.leaf .back .in{background:#EFE7D3 url(img/paper.jpg) 0 0/512px;box-shadow:0 0 34px 6px rgba(40,28,14,.5)}.leaf .back .book{opacity:.13}
+.leaf .shine{position:absolute;right:0;top:0;bottom:0;width:240px;background:linear-gradient(270deg,rgba(70,50,28,.34),rgba(70,50,28,.1) 9%,rgba(255,252,240,.4) 24%,rgba(255,252,240,.12) 48%,transparent)}
+.leaf .under{width:60px;background:linear-gradient(270deg,rgba(40,28,14,.4),rgba(40,28,14,.12) 40%,transparent)}
+.dark .leaf .back .in{background:#332C24;box-shadow:0 0 34px 6px rgba(0,0,0,.7)}
+.dark .leaf .shine{background:linear-gradient(270deg,rgba(0,0,0,.5),rgba(0,0,0,.14) 9%,rgba(255,235,200,.1) 24%,rgba(255,235,200,.03) 48%,transparent)}
 /* 짙은 안개: 시작 화면에서 게임으로 들어갈 때(ui.js withFog) */
 #fog{position:fixed;inset:0;z-index:60;overflow:hidden;pointer-events:none;view-transition-name:fog}
 #fog i{position:absolute;top:-15%;left:0;width:230%;height:130%;background:url(img/mist_deep.webp) center/100% 100%;opacity:0;animation:fogPass 1.1s linear both}
@@ -323,6 +348,142 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .fogging::view-transition-new(root){animation-name:fogNew;mix-blend-mode:plus-lighter}
 @keyframes fogOld{0%,36%{opacity:1}60%,100%{opacity:0}}
 @keyframes fogNew{0%,36%{opacity:0}60%,100%{opacity:1}}
+/* 「지난 글」 칸: 선택지와 헷갈리지 않게 낮고 옅은 글씨로 */
+#choices .past button{display:block;width:100%;min-height:44px;padding:4px 28px;background:none;border:0;cursor:pointer;text-align:left;font-size:14px;color:var(--sub)}
+#choices .past button:focus-visible{outline:2px solid var(--seal);outline-offset:-2px}
+#choices .past~.more{top:57px}
+.side.past{width:min(560px,88vw)}
+.reread img:not(.ski){display:block;width:100%;border-radius:2px;margin-bottom:12px}
+.reread p{margin:0 0 12px;font-size:calc(16px*var(--fs,1));line-height:1.75;word-break:keep-all}.reread .note,.reread .picked{color:var(--sub);font-size:calc(14.5px*var(--fs,1))}.reread .picked{font-weight:700}
+.reread .fx{color:var(--fx)}.reread .sep{text-align:center;color:var(--sub);margin:14px 0}
+@media (min-width:700px) and (min-height:500px){#choices .past button{font-size:17px;padding-left:calc(max(22px,(100% - var(--col))/2) + 28px)}.reread p{font-size:calc(20px*var(--fs,1))}.reread .note,.reread .picked{font-size:calc(17px*var(--fs,1))}}
+/* 일행 탭: 얼굴과 함께한 일 */
+.side.wide{width:min(400px,90vw)}
+.mate,.side .hint{word-break:keep-all}
+.mate{padding:4px 0 6px}.mate+.mate{margin-top:4px;padding-top:24px;background:var(--b-ink) 0 0/100% 11px no-repeat}.mate .who{display:flex;gap:13px;align-items:center}
+.mate .who img{flex:none;width:88px;height:88px;object-fit:cover;border-radius:3px;border:1px solid var(--rule)}
+.mate b{display:block;font-size:calc(18px*var(--fs,1));line-height:1.35}.mate small{display:block;font-size:calc(var(--s)*var(--fs,1));line-height:1.5;color:var(--sub)}
+.mate p{margin:9px 0 0;font-size:calc(var(--h)*var(--fs,1));line-height:1.65;word-break:keep-all}
+.did{list-style:none;margin:10px 0 0;padding:0}.did li{display:flex;gap:11px;align-items:flex-start;padding:7px 0;border-top:1px dashed var(--rule);word-break:keep-all}.did li>div{flex:1}
+.did img{flex:none;width:78px;aspect-ratio:2/1;object-fit:cover;border-radius:2px;margin-top:3px}.did b{font-size:calc(var(--h)*var(--fs,1))}
+.did li:last-child{padding-bottom:0}.did.rest{margin-top:8px}
+.lnk{display:block;background:none;border:0;min-height:36px;margin:-3px 0 -6px;padding:0;font-size:calc(var(--s)*var(--fs,1));color:var(--sub);cursor:pointer}
+/* 숨은 이야기를 처음 찾았을 때 이야기 끝에 붙는 한 줄 */
+.story .found{margin:14px 0 12px;padding:8px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);color:var(--seal);font-weight:700;text-align:center;font-size:calc((var(--b) - 1px)*var(--fs,1));word-break:keep-all;text-wrap:balance}
+/* 도감 탭: 이름 아래에 모은 수 */
+.dextabs button{padding:6px 2px;word-break:keep-all}.dextabs small{display:block;margin-top:1px;font-size:calc(var(--s)*var(--fs,1));font-weight:400;color:var(--sub)}
+/* 도감의 물건 */
+.things{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 10px;margin:12px 0 6px}
+@media (min-width:700px) and (min-height:500px){.things{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:18px 14px}}
+.things>*{display:block;padding:0;background:none;border:0;font:inherit;color:inherit;text-align:center}.things button{cursor:pointer}
+.things img,.things span{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:3px}.things span{background:rgba(138,125,102,.14);border:1px dashed var(--rule)}
+.things img{background:#F4ECD8;border:1px solid var(--rule)}
+.things b{display:block;text-wrap:balance;margin-top:5px;font-size:calc(var(--s)*var(--fs,1));line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}.things .locked b{color:var(--rule);letter-spacing:2px}
+.things button:focus-visible{outline:2px solid var(--seal);outline-offset:3px}
+.sheet.thing{text-align:center}.sheet.thing img{display:block;width:min(240px,45dvh);aspect-ratio:1;object-fit:contain;margin:0 auto 10px;border-radius:3px;background:#F4ECD8}
+.sheet.thing p{font-size:calc((var(--b) - 1px)*var(--fs,1))}.sheet.thing .hint{font-size:calc(var(--s)*var(--fs,1));color:var(--sub)}
+/* 창 글씨: 작은 글씨를 키우고 설정의 글자 크기를 따른다(사용자 결정 2026-12-29). --b 이름, --h 설명, --s 나이·도 같은 작은 줄 */
+:root{--b:17.5px;--h:15px;--s:14px}
+@media (min-width:700px) and (min-height:500px){:root{--b:18.5px;--h:16px;--s:15px}}
+.side{width:min(360px,90vw)}
+.side .hint{font-size:calc(var(--h)*var(--fs,1));line-height:1.65}.side .item .in,.side .row{font-size:calc(var(--b)*var(--fs,1));font-weight:700}.side .use{font-size:calc(var(--h)*var(--fs,1))}
+.trail .ln{font-size:calc((var(--b) - 1px)*var(--fs,1))}.trail .hd b{font-size:calc((var(--b) - 1px)*var(--fs,1));white-space:normal}.trail .ln small,.trail .nth,.trail h4,.trail .nm i{font-size:calc(var(--s)*var(--fs,1))}
+.trail .nm{white-space:normal}
+.tabs button{font-size:min(calc(17px*var(--fs,1)),20px)}.setrow b{font-size:calc((var(--b) - 1.5px)*var(--fs,1))}.seg button{font-size:min(calc(14.5px*var(--fs,1)),16px)}
+.pop{font-size:calc(var(--h)*var(--fs,1))}.pop h3{font-size:calc((var(--b) - 1px)*var(--fs,1))}.pop .hint{font-size:calc(var(--s)*var(--fs,1))}
+.stat small{font-size:13px}@media (min-width:700px) and (min-height:500px){.stat small{font-size:14px}}
+/* 밤 화면(설정 「화면」). 시작 화면은 달밤 표지를 쓰므로 창만 어둡게 한다 */
+.dark{color-scheme:dark}.dark body{background:#0F0D0B}
+.dark .book:not(.title),.dark .book.title #panel{--paper:#1C1815;--panel:#26211B;--ink:#DDD0B5;--sub:#B0A388;--rule:#6A5E4A;--seal:#D8745C;--fx:#E38C6B;color:var(--ink)}
+.dark .book:not(.title) .brush{filter:invert(1) sepia(.35) brightness(.62)}
+.dark .book:not(.title) #choices{background-color:#2C2620;background-blend-mode:multiply}
+.dark .book:not(.title) .ch[disabled],.dark .book:not(.title) .ch[disabled] small{color:#8F8268}
+.dark .book:not(.title) .art,.dark .dex img,.dark .things img,.dark .sheet.thing img,.dark .life img,.dark .side img:not(.lamp):not(.ski):not(.fi){filter:brightness(.8)}
+.dark .book:not(.title) #season{opacity:.16;-webkit-mask-image:linear-gradient(transparent 25%,#000 62%);mask-image:linear-gradient(transparent 25%,#000 62%)}.dark .book:not(.title) #season::after{display:none}
+.dark .hang img{filter:brightness(1.7)}.dark .si,.dark .ski,.dark .fi{filter:brightness(1.12)}
+.dark .stat.up::before{filter:invert(1) sepia(.35)}
+.dark .map{filter:brightness(.92)}.dark .map .mk{--ink:#2B2620;--panel:#F4ECD8;color:#2B2620}.dark .map .mk.here b{color:#A33A2B}.dark .map .mk span{-webkit-text-stroke:0}
+.dark .map button[aria-pressed=true] b{color:#F4ECD8;background:#A33A2B}
+.dark .shade{background:rgba(0,0,0,.6)}.dark .seg button[aria-pressed=true],.dark .sheet .go{color:#1C1815}
+.dark #mist,.dark #fog{filter:brightness(.32)}
+.dark .stamp{animation-name:stampNight}@keyframes stampNight{25%,80%{background:rgba(28,24,21,.55)}100%{background:rgb(28,24,21)}}
+/* ── 붓선 ── 화면의 선은 곧은 선으로 긋지 않고 붓선 그림을 쓴다(2026-12-29 사용자 결정). 그림은 tools/brush_lines.py가 만든다.
+   자리(폭)는 위 규칙의 border가 그대로 잡고, 여기서는 그 위에 붓선만 입힌다 */
+:root{--b-rule:url(img/bl_h1_rule_1.webp);--b-rule2:url(img/bl_h2_rule_1.webp);--b-rule-v:url(img/bl_v_rule_1.webp);--b-rule-box:url(img/bl_box_rule_1.webp);--b-rule-dab:url(img/bl_dab_rule_1.webp);--b-ink:url(img/bl_h1_ink_1.webp);--b-ink2:url(img/bl_h2_ink_1.webp);--b-ink-v:url(img/bl_v_ink_1.webp);--b-ink-box:url(img/bl_box_ink_1.webp);--b-ink-dab:url(img/bl_dab_ink_1.webp);--b-seal:url(img/bl_h1_seal_1.webp);--b-seal2:url(img/bl_h2_seal_1.webp);--b-seal-v:url(img/bl_v_seal_1.webp);--b-seal-box:url(img/bl_box_seal_1.webp);--b-seal-dab:url(img/bl_dab_seal_1.webp);}
+.dark .book:not(.title),.dark .book.title #panel{--b-rule:url(img/bl_h1_rule_n_1.webp);--b-rule2:url(img/bl_h2_rule_n_1.webp);--b-rule-v:url(img/bl_v_rule_n_1.webp);--b-rule-box:url(img/bl_box_rule_n_1.webp);--b-rule-dab:url(img/bl_dab_rule_n_1.webp);--b-ink:url(img/bl_h1_ink_n_1.webp);--b-ink2:url(img/bl_h2_ink_n_1.webp);--b-ink-v:url(img/bl_v_ink_n_1.webp);--b-ink-box:url(img/bl_box_ink_n_1.webp);--b-ink-dab:url(img/bl_dab_ink_n_1.webp);--b-seal:url(img/bl_h1_seal_n_1.webp);--b-seal2:url(img/bl_h2_seal_n_1.webp);--b-seal-v:url(img/bl_v_seal_n_1.webp);--b-seal-box:url(img/bl_box_seal_n_1.webp);--b-seal-dab:url(img/bl_dab_seal_n_1.webp);}
+.dex:nth-child(even),.row:nth-of-type(even),.item:nth-child(even),.ln:nth-child(even),.list li:nth-child(even),.did li:nth-child(even),.things>:nth-child(even){--b-rule:var(--b-rule2)}
+.story .notes,.list li,.row,.item,.story h2.dexg,.dex,.trail .ln,.skrow,.tabs button{border-image:var(--b-rule) 0 0 100% 0/0 0 5px 0/0 0 2px 0}
+.tabs .on{border-image:var(--b-ink) 0 0 100% 0/0 0 7px 0/0 0 3px 0}
+.did li,.topline{border-image:var(--b-rule) 100% 0 0 0/5px 0 0 0/2px 0 0 0}
+.story .found{border-image:var(--b-rule) 100% 0/5px 0/2px 0}
+.stat,.seg button,.life{border-image:var(--b-rule-v) 0 0 0 100%/0 0 0 5px/0 0 0 2px}
+.recap{border-image:var(--b-seal-v) 0 0 0 100%/0 0 0 6px/0 0 0 3px}
+.side{border-image:var(--b-ink-v) 0 0 0 100%/0 0 0 9px/0 0 0 4px}
+.pop .btn{border:1px solid var(--ink)}
+.pop,.pop .btn,.side .x,.dev button,.dev select,.gbox,.seg,.sheet,.sheet .x{border-image:var(--b-ink-box) 40/10px/5px;border-radius:0}
+.trail .main{border-image:var(--b-seal-box) 40/10px/5px;border-radius:0}
+.dex>span,.things span,.things img,.mate .who img{border-image:var(--b-rule-box) 40/10px/5px;border-radius:0}
+.stat:first-child,.seg button:first-child,.trail .main .ln:last-child,button.dex .dt{border-image:none}
+.gl{border-bottom-color:transparent;background:var(--b-rule-dab) 0 100%/100% 4px no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+@media (hover:hover){.gl:hover{background-color:rgba(138,125,102,.16)}}.gl:focus-visible{background-color:rgba(138,125,102,.16)}
+.lampbtn.pick{border-bottom-color:transparent;background:var(--b-seal-dab) 0 100%/100% 5px no-repeat}
+.link,.devlink{text-decoration:none;background:var(--b-rule-dab) 0 calc(50% + 11px)/100% 4px no-repeat}
+.orn{-webkit-mask:url(img/bl_h1_ink_1.webp) 0 0/100% 100%;mask:url(img/bl_h1_ink_1.webp) 0 0/100% 100%}
+.book::after{border:0;width:15px;height:15px;margin-left:-8px;bottom:6px;transform:none;background:var(--seal);-webkit-mask:url(img/bl_chev_1.webp) 0 0/100% 100%;mask:url(img/bl_chev_1.webp) 0 0/100% 100%}
+.mk i{height:5px;-webkit-mask:url(img/bl_dab_ink_1.webp) 0 0/100% 100%;mask:url(img/bl_dab_ink_1.webp) 0 0/100% 100%;background:rgba(43,38,32,.3)}.mk i u{height:5px}
+
+/* 나머지 이야기를 받는 동안 다음으로 넘기면 아래에 뜨는 한 줄 */
+.fetching{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;width:max-content;max-width:calc(100vw - 32px);padding:12px 22px 14px;background:var(--panel);color:var(--ink);text-align:center;font-size:calc(17px*var(--fs,1));line-height:1.5;word-break:keep-all;border:1px solid var(--ink);border-image:var(--b-ink-box) 40/10px/5px;animation:fetchin .2s .15s both}
+.fetching p{margin:0}.fetching i{display:block;height:10px;margin-top:6px;background:var(--b-ink) 0 50%/100% 100% no-repeat;animation:fetching 1.6s ease-in-out infinite}
+.fetching button{min-height:44px;margin-top:8px;padding:0 18px;background:none;color:inherit;font:inherit;border:1px solid var(--ink);border-image:var(--b-ink-box) 40/10px/5px;cursor:pointer}.fetching button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+@keyframes fetchin{from{opacity:0}}@keyframes fetching{0%{clip-path:inset(0 100% 0 0)}60%,100%{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){.fetching i{animation:none}}
+
+/* 봇짐 창 물건 그림: 이름 옆에 작게, 누르면 봇짐 위에 크게 */
+.item.pic{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-content:start}.item.pic button{grid-row:1/3;align-self:start;width:72px;margin-bottom:9px;padding:0;background:none;border:0;cursor:pointer}
+.item.pic img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#F4ECD8;border:1px solid var(--rule);border-image:var(--b-rule-box) 40/10px/5px}.item.pic button:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+
+.dexg small{float:right;font-size:.8em;font-weight:400;color:var(--sub)}
+/* 길의 기록: 가운데로 흐르는 두루마리. 묶음 사이는 짧은 붓선 */
+.record{text-align:center;margin:0 -4px}
+.record .top{display:block;width:calc(100% + 60px);max-width:none;height:270px;margin:-20px -30px -40px;object-fit:cover;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent)}
+.dark .record .top,.dark .record .mates img{filter:brightness(.8)}
+.record section{position:relative;transition:opacity 1.1s ease,transform 1.1s ease}.record section.wait{opacity:0;transform:translateY(14px)}
+.record section+section::before{content:'';display:block;width:150px;height:9px;margin:24px auto 20px;background:var(--b-rule) 0 50%/100% 100% no-repeat}
+.record section>small{display:block;margin:0 0 6px;color:var(--seal);font-size:calc(14.5px*var(--fs,1));letter-spacing:.1em}
+.story .record h1{margin:0 0 4px;font-size:66px;line-height:1}.record section>span{color:var(--sub);font-size:calc(15.5px*var(--fs,1))}
+.story .record h2{margin:0 0 4px;font-family:'Nanum Brush Script',serif;font-weight:400;font-size:42px;line-height:1.1}
+.story .record p{margin:3px 14px;font-size:calc(17px*var(--fs,1));line-height:1.75;word-break:keep-all;text-wrap:balance}
+.record .mates{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 20px;padding-top:6px}
+.record .mates div{width:140px;font-size:calc(14.5px*var(--fs,1));line-height:1.55;color:var(--sub);word-break:keep-all;text-wrap:balance}
+.record .mates img{display:block;width:88px;height:88px;margin:0 auto 6px;border-radius:50%;object-fit:cover}.record .mates b{display:block;color:var(--ink);font-size:calc(17px*var(--fs,1))}
+.record .things{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;margin:8px 0 0}.record .things>*{width:76px}
+@media (min-width:700px) and (min-height:500px){.record .top{height:380px;-webkit-mask:linear-gradient(#000 55%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 55%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}.story .record p{font-size:calc(20px*var(--fs,1))}.record .mates div{width:190px;font-size:calc(16px*var(--fs,1))}.record .mates img{width:112px;height:112px}.record .things>*{width:104px}.record section>small{font-size:calc(16px*var(--fs,1))}}
+/* 도감 「길의 끝」의 못 본 칸, 설정 창 설명 글 간격 */
+.things.ends{margin-top:18px}.things.ends span{aspect-ratio:3/2}
+.side .setrow+.hint{margin:-4px 0 12px}
+/* ── 화면 효과(fx.js): 이야기 위에 덮는 막. 누름은 아래로 지나간다 ── */
+.fxl{position:absolute;inset:0;width:100%;height:100%;z-index:18;pointer-events:none}
+.fxl.edgel{inset:-4%;width:108%;height:108%;max-width:none;z-index:9;object-fit:fill}
+.fxl.inkl{z-index:40;pointer-events:auto}
+.fxl.nightl{z-index:17;pointer-events:auto;opacity:0;background:#0d1322 url(img/fx_night_2.jpg) center bottom/cover}
+.fxl.warml{opacity:0}
+.fxl.lampl{inset:0 auto auto 0;width:34px;height:62px;z-index:19;opacity:0;transform-origin:50% 0}
+.lampl i{position:absolute;inset:-30px;background:radial-gradient(circle,rgba(255,178,84,.75),rgba(255,150,60,.25) 38%,transparent 66%)}
+.lampl img,.stat .newlamp{object-fit:contain}.lampl img{position:absolute;inset:0;width:100%;height:100%}
+.stat .newlamp{position:absolute;top:1px;right:6px;width:14px;height:24px;filter:drop-shadow(0 0 3px rgba(255,190,90,.8))}.lamping .newlamp{visibility:hidden}
+.map>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map .boat{position:absolute;left:0;top:0;width:24px;height:24px;opacity:0;transition:opacity .25s;pointer-events:none}
+.sheet .via{margin:-8px 0 12px;font-size:15px;line-height:1.5;min-height:1.5em;white-space:nowrap;overflow:hidden;color:var(--seal)}
+/* 걸은 길 지도·길의 끝 카드 */
+.map.walk{width:min(100%,300px);margin:6px auto 0}.map.walk .tag{position:absolute;padding-left:11px;font-size:15px;font-weight:700;line-height:1;color:#7E1F14;transform:translateY(-50%);white-space:nowrap;text-shadow:0 0 2px #F4ECD8,0 0 3px #F4ECD8,0 0 5px #F4ECD8,0 0 5px #F4ECD8}
+.map.walk .tag.l{padding:0 11px 0 0;transform:translate(-100%,-50%)}
+.story .walkline{margin:2px 0 14px;text-align:center;font-size:calc(var(--s)*var(--fs,1));color:var(--sub)}
+.sheet.card{width:min(420px,calc(100vw - 24px))}.cardpic{display:block;width:min(100%,calc((100dvh - 150px)*3/4));aspect-ratio:3/4;margin:0 auto 12px;background:rgba(43,38,32,.06)}
+/* 소리 크기: 줄이기 · 지금 크기 · 키우기 */
+.vol .seg span{flex:1.5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-left:1px solid var(--rule);border-image:var(--b-rule-v) 0 0 0 100%/0 0 0 5px/0 0 0 2px;font-size:calc(var(--s)*var(--fs,1));line-height:1.2;white-space:nowrap}
+.vol .seg button{font-size:min(calc(15.5px*var(--fs,1)),17px)}.vol .seg button[disabled]{opacity:.35;cursor:default}
+.vol i{display:flex;align-items:flex-end;gap:5px;height:20px}.vol u{width:7px;height:8px;background:var(--rule);opacity:.45;clip-path:polygon(12% 4%,88% 0,100% 45%,90% 100%,8% 96%,0 40%)}.vol u:nth-child(2){height:11px}.vol u:nth-child(3){height:14px}.vol u:nth-child(4){height:17px}.vol u:nth-child(5){height:20px}.vol u.on{background:var(--seal);opacity:1}
 </style>
 </head>
 <body>
@@ -335,11 +496,13 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
   </div></div>
   <div id="panel"></div>
 </main>
-<script src="game.js"></script>
+<script src="game.js?v=c8c89b13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 큰따옴표는 화면에서 모두 “ ”로 맞춘다. 낱말 앞이면 여는 것, 아니면 닫는 것(카드에는 " "와 “ ”가 섞여 있다)
+const curl = t => t.includes('"') ? t.replace(/(^|[\s(\[「『‘“—])"/g, '$1“').replace(/"/g, '”') : t;
+const esc = t => curl(String(t)).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'joseon-roadmovie-v1';
 let lampPick = null; // 사연에서 누른 초롱 { name, i }
 let S = null, picking = null, view = 'title', pop = null, panel = null, tab = 'bag', toastT = null;
@@ -367,10 +530,39 @@ function talkLines(t) {
   return out.length ? out : [t];
 }
 const talk = list => list.flatMap(talkLines);
+// 사투리 대사(STANDARD에 있는 것)는 누르면 바로 아래에 표준말이 펴진다. 설정의 「대사 말투」가 표준어로면 처음부터 표준말로 보인다. 「뜻」 표시는 타자 효과에 안 잡히게 style.css에서 붙인다
 function gl(t) {
+  return t.split(/("[^"]*"|“[^”]*”)/).map(x => {
+    const q = x.slice(1, -1);
+    return typeof STANDARD !== 'undefined' && Object.hasOwn(STANDARD, q) ? `<span class="${stdTalk() ? 'saystd"' : 'say" role="button" tabindex="0" aria-expanded="false"'} data-say="${esc(q)}">${sayHtml(x)}</span>` : glWords(x);
+  }).join('');
+}
+const stdTalk = () => SET.talk === 'std';
+const sayHtml = x => stdTalk() ? glWords(x[0] + STANDARD[x.slice(1, -1)] + x.slice(-1)) : glWords(x, STANDARD[x.slice(1, -1)]);
+// 설정에서 말투를 바꾸면 지금 보이는 글의 대사도 그 자리에서 바꾼다
+function reSay() {
+  if (typer) stopTyping();
+  document.querySelectorAll('.std').forEach(n => n.remove());
+  document.querySelectorAll('[data-say]').forEach(el => {
+    const t = el.textContent;
+    el.querySelectorAll('.gl').forEach(g => glUsed.delete(g.dataset.gl));
+    if (stdTalk()) { el.className = 'saystd'; ['role', 'tabindex', 'aria-expanded'].forEach(a => el.removeAttribute(a)); }
+    else { el.className = 'say'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.setAttribute('aria-expanded', 'false'); }
+    el.innerHTML = sayHtml(t[0] + el.dataset.say + t.slice(-1));
+  });
+}
+// 표준말은 그 문단 맨 끝에 편다. 대사 바로 뒤에 끼우면 같은 줄에 이어지던 글이 아래로 밀린다
+function toggleSay(el) {
+  const box = $('scroll'), y = box.scrollTop, st = $('story'), p = el.closest('p') || el.parentElement, open = el.getAttribute('aria-expanded') !== 'true';
+  el.setAttribute('aria-expanded', String(open));
+  p.querySelectorAll('.std').forEach(n => n.remove());
+  p.insertAdjacentHTML('beforeend', [...p.querySelectorAll('.say[aria-expanded="true"]')].map(x => `<span class="std">${esc(STANDARD[x.dataset.say])}</span>`).join(''));
+  if (box.scrollTop < y) { st.style.minHeight = st.offsetHeight + y - box.scrollTop + 'px'; box.scrollTop = y; } // 맨 아래에서 접어도 글이 끌려 내려오지 않게
+}
+function glWords(t, std) { // std: 이 대사의 표준말. 거기 없는 낱말은 사투리이거나 글자만 같은 것(주모 = 주면)이라 밑줄을 긋지 않는다
   const h = esc(t);
   if (!GL_RE) return h;
-  return h.replace(GL_RE, (m, pre, w) => { if (glUsed.has(w)) return m; glUsed.add(w); return `${pre}<span class="gl" role="button" tabindex="0" data-gl="${w}">${w}</span>`; });
+  return h.replace(GL_RE, (m, pre, w) => { if (glUsed.has(w) || (std && !std.includes(w))) return m; glUsed.add(w); return `${pre}<span class="gl" role="button" tabindex="0" data-gl="${w}">${w}</span>`; });
 }
 function closeGloss() { const b = document.querySelector('.gbox'); if (b) b.remove(); }
 function openGloss(el) {
@@ -387,6 +579,33 @@ function openGloss(el) {
   b.style.left = x + 'px'; b.style.top = (y - sr.top) + 'px';
 }
 
+// ── 나머지 이야기 받기: 처음에는 규칙과 첫 이야기(game.js)만 받고, 나머지(stories.js)는 첫 화면이 뜬 뒤에 받는다.
+// 다음 이야기는 전체에서 고르므로 다 받기 전에는 고르지 않는다. 그때 누른 단추는 기억해 두었다가 다 받으면 눌러 준다 ──
+const STORIES_SRC = 'stories.js?v=ebfc4b8c';
+let storiesIn = false, storyAsk = 0, storyBad = false, storyThen = null;
+function getStories() {
+  const no = ++storyAsk, el = document.createElement('script'); storyBad = false;
+  const bad = () => { if (no !== storyAsk) return; storyBad = true; el.remove(); storyWait(); setTimeout(() => { if (no === storyAsk) getStories(); }, Math.min(30000, 2000 * no)); };
+  el.src = STORIES_SRC + (no > 1 ? '&n=' + no : ''); el.onerror = bad;
+  el.onload = () => {
+    if (typeof STORIES === 'undefined') { bad(); return; }
+    storiesIn = true; fxLoad(); const t = storyThen; storyThen = null; storyWait(); renderHead(); if (!document.querySelector('.zoom')) renderPanel();
+    if (t && t.isConnected) t.click(); else if (view === 'play' && S) lookAhead(S); else if (view === 'title') { const d = load(); if (d && !d.S.over) lookAhead(d.S); }
+  };
+  document.head.append(el); storyWait();
+}
+function needsStories(t) {
+  const d = t.dataset, a = d.act;
+  if (a === 'cont') { const s = load().S; return !s.over && !s.skillUp && !(s.ev && EV[s.ev.id]); }
+  return ['next', 'skip', 'life', 'lifeall'].includes(a) || !!(d.go || d.skill || d.hid || d.mate) || d.tab === 'party' || d.dextab === 'hid' || (a === 'dex' && dexTab === 'hid') || a === 'hid';
+}
+function storyWait() { // 기다리는 동안 화면은 그대로 두고 아래에 한 줄만 띄운다
+  let el = document.querySelector('.fetching');
+  if (!storyThen || storiesIn) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'fetching'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.innerHTML = storyBad ? '<p>이야기를 받지 못했습니다. 인터넷이 이어져 있는지 확인해 주세요.</p><button type="button" data-act="again">다시 받기</button>' : '<p>이야기를 펼치는 중</p><i></i>';
+}
+
 // ── 전체 화면: 브라우저의 전체 화면 기능. 아이폰 사파리처럼 이 기능이 없으면 홈 화면에 추가하라는 안내를 보인다 ──
 const DE = document.documentElement;
 const FS_OK = !!(DE.requestFullscreen || DE.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
@@ -394,71 +613,78 @@ const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenE
 const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 function toggleFull() {
   if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-  else { const r = (DE.requestFullscreen || DE.webkitRequestFullscreen).call(DE, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => toast('전체 화면을 켤 수 없다')); }
+  else { const r = (DE.requestFullscreen || DE.webkitRequestFullscreen).call(DE, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => toast('전체 화면을 켤 수 없습니다')); }
 }
 function fullRow() { return { label: isFull() ? '전체 화면 끄기' : '전체 화면으로 보기', attr: 'data-act="full"' }; }
-const FULL_HINT = '<p class="hint fullhint">전체 화면으로 보려면 공유 단추 → 「홈 화면에 추가」를 누르고, 홈 화면에서 연다.</p>';
+const FULL_HINT = '<p class="hint fullhint">전체 화면으로 보려면 공유 단추 → 「홈 화면에 추가」를 누르고, 홈 화면에서 열어 주세요.</p>';
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (view === 'title') render(); renderPanel(); }));
 
-// ── 설정: 글자 크기와 글 찍히는 속도. 판 저장과 따로 그 기기에 남긴다 ──
+// ── 설정: 글자 크기, 글 찍히는 속도, 낮·밤 화면. 판 저장과 따로 그 기기에 남긴다 ──
 const SET_KEY = 'joseon-roadmovie-set';
 const SIZES = { small: ['작게', .9], normal: ['보통', 1], large: ['크게', 1.15], huge: ['아주 크게', 1.3] };
 const SPEEDS = { slow: ['천천히', 28], normal: ['보통', 14], fast: ['빠르게', 5], now: ['한 번에', 0] }; // 글자 하나에 걸리는 시간(ms)
-const SET = { size: 'normal', speed: 'normal' };
-try { const d = JSON.parse(localStorage.getItem(SET_KEY)) || {}; if (SIZES[d.size]) SET.size = d.size; if (SPEEDS[d.speed]) SET.speed = d.speed; } catch (e) {}
-function applySet() { DE.style.setProperty('--fs', SIZES[SET.size][1]); }
+const LOOKS = { day: ['낮'], night: ['밤'] };
+const TALKS = { dialect: ['사투리로'], std: ['표준어로'] }; // 지역 사람들 대사
+// 소리 크기: 0(끔)부터 5까지 여섯 단계, 처음 값은 가운데인 3. 뒤 숫자는 배경음·효과음에 곱하는 크기
+const VOLS = ['꺼짐', '아주 작게', '작게', '보통', '크게', '아주 크게'], BGM_VOL = [0, .1, .25, .5, .75, 1], SFX_VOL = [0, .2, .5, 1, 1.5, 2];
+const SET = { size: 'normal', speed: 'normal', look: 'day', talk: 'dialect', bgm: 3, sfx: 3 };
+try { const d = JSON.parse(localStorage.getItem(SET_KEY)) || {}; if (SIZES[d.size]) SET.size = d.size; if (SPEEDS[d.speed]) SET.speed = d.speed; if (LOOKS[d.look]) SET.look = d.look; if (TALKS[d.talk]) SET.talk = d.talk; if (localStorage.getItem('joseon-roadmovie-sound') === 'off') SET.bgm = 0; for (const k of ['bgm', 'sfx']) if (VOLS[d[k]] && typeof d[k] === 'number') SET[k] = d[k]; } catch (e) {}
+function applySet() {
+  const night = SET.look === 'night', tc = document.querySelector('meta[name="theme-color"]');
+  DE.style.setProperty('--fs', SIZES[SET.size][1]); DE.classList.toggle('dark', night);
+  if (tc) tc.content = night ? '#1C1815' : '#E8DEC6';
+}
 applySet();
-function setOpt(k, v) { SET[k] = v; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) {} applySet(); }
+function setOpt(k, v) { const same = SET[k] === v; SET[k] = v; try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) {} applySet(); if (k === 'talk' && !same) reSay(); }
 const SET_ROW = { label: '설정', attr: 'data-panel="set"' };
 
 // ── 배경음: 한 곡을 게임 내내 되풀이한다. 브라우저가 소리 자동 재생을 막으므로 화면을 처음 누른 뒤부터 나온다.
-// 끈 상태는 따로 기억한다. 다른 앱으로 넘어가 화면이 가려지면 멈추고, 돌아오면 다시 나온다. 곡을 바꿀 때는 파일 이름을 바꾼다(캐시)
+// 크기는 설정에 함께 남긴다(예전에 꺼 둔 기록은 SOUND_KEY로 읽는다). 다른 앱으로 넘어가 화면이 가려지면 멈추고, 돌아오면 다시 나온다. 곡을 바꿀 때는 파일 이름을 바꾼다(캐시)
 const BGM_SRC = 'audio/bgm_morning_1.mp3', SOUND_KEY = 'joseon-roadmovie-sound';
-let soundOn = true; try { soundOn = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) {}
-let bgm = null, bgmUnlocked = false;
+let bgm = null, bgmGain = null, bgmUnlocked = false;
+// 아이폰은 <audio>의 크기를 바꿀 수 없어 소리 길(WebAudio)을 거쳐 줄인다
+function bgmVol() {
+  if (!bgm) return; const v = BGM_VOL[SET.bgm]; bgm.volume = v;
+  if (!bgmGain && Math.abs(bgm.volume - v) > .01) { sfxOpen(true); if (sfxCtx) { bgmGain = sfxCtx.createGain(); sfxCtx.createMediaElementSource(bgm).connect(bgmGain).connect(sfxCtx.destination); } }
+  if (bgmGain) bgmGain.gain.value = v;
+}
 function bgmPlay() {
-  if (!soundOn || !bgmUnlocked || document.hidden) return;
-  if (!bgm) { bgm = new Audio(BGM_SRC); bgm.loop = true; bgm.volume = 0.5; }
-  const r = bgm.play(); if (r && r.catch) r.catch(() => {});
+  if (!SET.bgm || !bgmUnlocked || document.hidden) return;
+  if (!bgm) { bgm = new Audio(BGM_SRC); bgm.loop = true; } bgmVol();
+  if (bgm.paused) { const r = bgm.play(); if (r && r.catch) r.catch(() => {}); }
 }
 function bgmPause() { if (bgm) bgm.pause(); }
-function toggleSound() {
-  soundOn = !soundOn; try { localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off'); } catch (e) {}
-  if (soundOn) bgmPlay(); else bgmPause();
-}
-// 첫 누름: 사용자 동작 안에서 play()를 불러야 소리가 난다. 소리 단추를 누른 경우는 그 단추가 알아서 한다
+// 첫 누름: 사용자 동작 안에서 play()를 불러야 소리가 난다. 배경음 단추를 누른 경우는 그 단추가 알아서 한다
 function bgmUnlock(e) {
   if (bgmUnlocked) return;
   bgmUnlocked = true;
   ['pointerup', 'touchend', 'keydown'].forEach(ev => document.removeEventListener(ev, bgmUnlock, true));
-  if (e && e.target && e.target.closest && e.target.closest('[data-act="sound"]')) return;
+  if (e && e.target && e.target.closest && e.target.closest('[data-vol="bgm"]')) return;
   bgmPlay();
 }
 ['pointerup', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, bgmUnlock, true));
+// 길게 누르거나 오른쪽 단추를 눌렀을 때 뜨는 이미지 복사·저장 창과 그림 끌기를 게임 전체에서 막는다
+for (const t of ['contextmenu', 'dragstart']) document.addEventListener(t, e => e.preventDefault(), true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) bgmPause(); else bgmPlay(); });
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, view })); } catch (e) {} }
-// 엔딩 도감: 본 엔딩은 판 저장과 따로 남겨, 새 판을 시작해도 지워지지 않는다. 못 본 엔딩은 「???」만 보인다(그림·힌트 없음)
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, view, card: S && S.ev ? EV[S.ev.id] : undefined })); } catch (e) {} } // card: 읽던 이야기의 글. 나머지 이야기를 다 받기 전에도 이어서 읽게 한다
+// 도감의 「길의 끝」: 본 엔딩은 판 저장과 따로 남겨, 새 판을 시작해도 지워지지 않는다. 못 본 엔딩은 「???」만 보인다(그림·힌트 없음)
 const DEX_KEY = 'joseon-roadmovie-dex';
 const DEX = [
-  { g: '권유', items: [
-    ['엔딩-뿌리-01', '뿌리내림'],
-    ['엔딩-소문-01', '소문이 되다'],
-    ['엔딩-세력-01', '세력에 몸담기 · 서원'],
-    ['엔딩-세력-02', '세력에 몸담기 · 곰재'],
-    ['엔딩-세력-03', '세력에 몸담기 · 목화패'],
-    ['엔딩-바다-01', '바다 건너']] },
-  { g: '천수', items: [
-    ['엔딩-천수-01', '목표를 이룬 노인'],
-    ['엔딩-천수-02', '이름난 노인'],
-    ['엔딩-천수-03', '마지막 매듭']] },
-  { g: '객사', items: [
-    ['엔딩-행려-01', '너무 이른 길'],
-    ['엔딩-행려-02', '빈 행량 자루'],
-    ['엔딩-행려-03', '길가의 짚신']] },
-  { g: '횡사', items: [
-    ['엔딩-횡사-01', '횡사']] }];
-const DEX_TOTAL = DEX.reduce((n, d) => n + d.items.length, 0);
+  ['엔딩-뿌리-01', '뿌리내림'],
+  ['엔딩-소문-01', '소문이 되다'],
+  ['엔딩-세력-01', '세력에 몸담기 · 서원'],
+  ['엔딩-세력-02', '세력에 몸담기 · 곰재'],
+  ['엔딩-세력-03', '세력에 몸담기 · 목화패'],
+  ['엔딩-바다-01', '바다 건너'],
+  ['엔딩-천수-01', '목표를 이룬 노인'],
+  ['엔딩-천수-02', '이름난 노인'],
+  ['엔딩-천수-03', '마지막 매듭'],
+  ['엔딩-행려-01', '너무 이른 길'],
+  ['엔딩-행려-02', '빈 행량 자루'],
+  ['엔딩-행려-03', '길가의 짚신'],
+  ['엔딩-횡사-01', '횡사']];
+const DEX_TOTAL = DEX.length;
 // 도입 이벤트 건너뛰기: 한 번이라도 새 판을 시작했으면 다음 판부터 건너뛰기 선택지가 보인다
 const PLAYED_KEY = 'joseon-roadmovie-played';
 function playedBefore() { try { const p = !!localStorage.getItem(PLAYED_KEY); localStorage.setItem(PLAYED_KEY, '1'); return p; } catch (e) { return false; } }
@@ -475,7 +701,7 @@ function walkLoad() {
     const el = $('walked'); if (el) { el.textContent = walkText(); if (!typer) place(); }
   }).catch(() => {});
 }
-function walkText() { return walked ? ` · 지금까지 ${walked.toLocaleString('ko-KR')}명이 나섰다` : ''; }
+function walkText() { return walked ? ` · 지금까지 ${walked.toLocaleString('ko-KR')}명이 나섰습니다` : ''; }
 function walkAdd() {
   if (location.hostname !== '8524865.github.io') return;
   fetch(`${WALK_API}${WALK_DOC.replace(/\/stats\/.*/, '')}:commit?key=${WALK_KEY}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
@@ -483,23 +709,118 @@ function walkAdd() {
     .then(r => { if (r.ok && walked) walked++; }).catch(() => {});
 }
 function dexLoad() { try { return JSON.parse(localStorage.getItem(DEX_KEY)) || {}; } catch (e) { return {}; } }
+// 이번 길에서 도감에 처음 적힌 것. 판과 함께 저장하고 길이 끝난 뒤 한 번 보인다
+function freshOf(s) { return s.fresh || (s.fresh = { end: null, hid: [], things: [] }); }
 function dexRecord(o) {
-  const d = dexLoad(), r = d[o.id] || { n: 0, age: o.endAge };
+  const d = dexLoad(), r = d[o.id] || { n: 0, age: o.endAge }; if (!r.n) freshOf(S).end = o.id;
   r.n++; d[o.id] = r;
   try { localStorage.setItem(DEX_KEY, JSON.stringify(d)); } catch (e) {}
 }
+// 지난 판의 흔적: 엔딩을 본 마지막 판의 삶을 남겨 다음 판에 넘긴다 (게임_규칙 8번)
+const PAST_KEY = 'joseon-roadmovie-past';
+function pastSave(s) { try { localStorage.setItem(PAST_KEY, JSON.stringify(lifeRecord(s))); } catch (e) {} }
+function pastLoad() { try { const p = JSON.parse(localStorage.getItem(PAST_KEY)); return p && META[p.end] ? p : null; } catch (e) { return null; } }
+// 도감: 「길의 끝」(엔딩)·「물건」·「숨은 이야기」를 한 화면에서 탭으로 나눠 본다. 화면에는 엔딩이라 쓰지 않고 「길의 끝」이라 쓴다
+let dexTab = 'end';
+function dexCount() { const d = dexLoad(); return DEX.filter(([id]) => d[id]).length; }
 function dexView() {
-  const d = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => d[id]).length;
-  return `<h1>엔딩 도감</h1><p class="note">모은 엔딩 ${got} / ${DEX_TOTAL}</p>` + DEX.map(x => `<h2 class="dexg">${x.g}</h2>` + x.items.map(([id, name]) => {
-    const r = d[id], src = endImg(id), e = META[id].end;
-    return `<div class="dex${r ? '' : ' locked'}">${r && src ? `<img src="${src}" alt="">` : '<span></span>'}<div><b>${r ? esc(name) : '???'}</b>`
-      + (r ? `<p>${esc(e.line)}</p><small>${r.n}번 봄 · 처음 ${korAge(r.age)} 살</small>` : '') + '</div></div>';
-  }).join('')).join('');
+  const t = (k, name, n, all) => `<button type="button" data-dextab="${k}" class="${dexTab === k ? 'on' : ''}">${name}<small>${n} / ${all}</small></button>`;
+  return `<h1>도감</h1><div class="tabs dextabs">${t('end', '길의 끝', dexCount(), DEX_TOTAL)}${t('thing', '물건', thingCount(), THINGS.length)}${t('hid', '숨은 이야기', hidCount(), HID.length)}</div>` + (dexTab === 'thing' ? thingView() : dexTab === 'hid' ? hidView() : endView());
+}
+// 천수·객사처럼 여러 갈래인 끝은 「천수 · 마지막 매듭」으로 적는다
+const endName = id => { const n = DEX.find(x => x[0] === id)[1], k = META[id].end.name; return n.startsWith(k) ? n : `${k} · ${n}`; };
+function endView() {
+  const d = dexLoad(), got = DEX.filter(([id]) => d[id]), rest = DEX.length - got.length;
+  return got.map(([id]) => {
+    const r = d[id], src = endImg(id);
+    return `<div class="dex">${src ? `<img src="${src}" alt="">` : '<span></span>'}<div><b>${esc(endName(id))}</b><p>${esc(META[id].end.line)}</p><small>${r.n}번 봄 · 처음 ${korAge(r.age)} 살</small></div></div>`;
+  }).join('') + (rest ? `<div class="things ends" aria-label="아직 못 본 길의 끝 ${rest}가지">${'<div class="locked"><span></span><b>???</b></div>'.repeat(rest)}</div>` : '');
+}
+// 도감의 「물건」: 한 번이라도 봇짐에 든 물건을 판 저장과 따로 남긴다. 못 얻은 것은 빈칸만 보인다(이름·그림·힌트 없음)
+const THING_KEY = 'joseon-roadmovie-things';
+// 그림: 이 차례의 번호가 img/item_NNN_c.webp. 새 물건은 맨 뒤에 더한다. 책방 책은 모두 184번
+const ITEM_IMG = [
+  '아버지의 서찰', '은 나비 노리개', '윤(尹) 자 연습지', '공초 사본', '오 생원의 자백서', '좀먹은 『소학』', '새 짚신 한 켤레', '낡은 낫',
+  '서낭 붉은 천', '땅울림 부적', '약수 물통', '허 영감의 이야기책', '허 영감의 쪽지', '살별 부적', '수박 등', '탈 끈',
+  '얇은 한지', '흑산도 선비의 붓', '심마니 망태', '아이 짚신 한 짝', '서북 선비의 시', '노승의 약초 망태', '인삼 잔뿌리', '바둑판',
+  '길잡이 지팡이', '담비 가죽', '칠보산 그림', '권 원장의 서찰', '찻잎 한 봉', '꺽쇠의 돌멩이', '과천 선비의 붓', '객주의 소개장',
+  '노파가 지은 복주머니', '베껴 쓴 금강산 유람기', '노성 서원의 낡은 문집', '옥천 한지 한 묶음', '금 간 청자 접시', '담양 대바구니', '두륜산 첫물 차', '배꽃 수놓은 손수건',
+  '종가 놋잔', '자개 노리개', '암자 경판 탁본', '영천 훈장의 보증 서찰', '은둔 선비의 시', '은둔 선비의 쪽지', '옥분이 적어 준 노래', '칠복이 마누라의 놋 주발',
+  '대동강 기생의 시', '안주 지전의 좋은 종이', '청나라 젊은이의 붓', '귀양 선비의 글씨', '귀양 선비가 베낀 책', '삼수 노인의 지팡이', '낙타 털 한 줌', '이방인의 유리구슬',
+  '사내아이 은귀고리', '안경', '양털 한 뭉치', '코끼리 뼈라는 뼛조각', '쌍둥이 어미가 지은 버선', '하늘에서 떨어진 돌', '범 발톱', '말린 약재 한 봉지',
+  '대부도 굵은 소금', '숭의전 옛 기록 한 장', '도현 스님의 나무 염주', '용문산 은행잎 주머니', '봉수군의 나무패', '광대의 북채', '구름무늬 나무패', '아이가 접은 종이배',
+  '교동 흰 조개껍데기', '나그네 매듭', '복산의 대나무살', '판수의 깨진 사기그릇', '태복의 참기름병', '석필의 꽃씨', '계문의 산수화', '문노인의 바둑돌',
+  '봉칠의 첫 기와', '봉칠의 흙조각', '대나무 바람깃', '두 색 매듭끈', '대장간 첫 쇠못', '연화의 연꽃 주머니', '칠복의 작은 자', '연실의 꿩 꽁지깃',
+  '만수의 짚매듭', '보림사 종이', '삼봉의 숯 한 자루', '봉순의 비단 매듭', '복임의 비단 조각', '귀동의 나무 갈고리', '혜정의 길패', '치복의 연줄',
+  '상길의 나무그릇', '필준의 약초 꾸러미', '영배의 작은 등잔', '개경포 나루 나무패', '두식 누이의 나무팽이', '기철의 오동나무 조각', '문찬의 물시계 쪽지', '태산의 말굽패',
+  '영동 소금 한 줌', '기름 먹인 갈모', '진부 더덕 꾸러미', '평복의 산약초 고약', '정묵의 길 비는 글', '윤보의 질그릇 단지', '연주의 수주머니', '포목 장수의 무명 반 필',
+  '영변 당귀 꾸러미', '선우가 그린 내 얼굴', '갑룡의 뱃 표주박', '선우의 붓 몇 획', '태백 고개 소금 한 줌', '용천 갈대 자리', '안주 목화솜 한 줌', '강계 잔뿌리 인삼',
+  '신계 토종꿀 한 종지', '송화 갓방 말총 한 타래', '영흥 가자미식해 한 단지', '무산 개털 귀마개', '말분의 조개껍데기', '분원 장작 팽이', '덕산 첫 고치 장식', '개성 할머니의 작은 복조리',
+  '강화 창고지기의 타다 남은 책장', '북촌 노마님의 꽃자리 조각', '칠갑산 산이의 나무 새', '삼봉 뱃사공의 대나무 피리', '거문도 수병의 닻 단추', '섬진강 어부의 통발 매듭', '청산도 할머니의 소라 호루라기', '영가대 사공의 통신사 깃발 조각',
+  '문경 사기장의 이 빠진 찻사발', '남해 죽방렴 노인의 대나무 바늘', '남대천 노인의 뼈 낚싯바늘', '정선 국숫집 할머니의 박 바가지', '철원 큰무당의 놋방울', '서흥 노인의 짚 거북', '해주 소반장의 숟가락 받침', '연평도 사당지기의 가시나무 가지',
+  '평양 와공의 막새 조각', '통군정 고수의 북채', '벽동 소년의 나무 소', '서수라 어부의 고래 뼈 송곳', '함흥 용칠 노인의 나무 주걱', '녹둔도 할머니의 자작나무 껍질 함', '목화패 신표', '목화 패랭이',
+  '구멍 난 검은 돌', '현 할망의 동백기름', '손자국 난 기와 조각', '모래섬의 흰 꽃씨', '끝이 빈 소설책 장', '표 노인의 여벌 톱니', '조강의 물때 노래', '탁씨의 지도 한 조각',
+  '푸른 물새 접시', '장승 깎고 남은 나무 얼굴', '탱자나무 북채', '모름이를 그린 종이', '이매의 턱', '해 무늬 비단 조각', '벼랑의 마른 철쭉', '별똥 쇳조각',
+  '백령도 콩돌', '어머니의 누비 버선', '목판 글자 한 알', '고개의 짚신 한 켤레', '고원의 쇠방울', '겨울 말이 든 대통', '손바닥만 한 섬 그림', '바다가 든 소라',
+  '물길 그림 조각', '이어 붙인 저고리', '봇짐전', '기백이 때운 냄비', '키잡이의 나무 집', '앞사람의 유품', '앞사람의 삿갓',
+];
+const thingImg = n => { const i = ITEM_IMG.indexOf(n), no = n[0] === '『' ? 184 : i + 1; return no ? `img/item_${String(no).padStart(3, '0')}_c.webp` : null; };
+// 어느 도에서 얻는 물건인지는 알리지 않는다(2026-12-29 사용자 결정). 그래서 묶지 않고, 얻은 것을 얻은 차례로 앞에, 빈칸을 뒤에 둔다
+const THINGS = [...Object.keys(ITEMS), ...BOOKS.map(b => `『${b.t}』`)];
+let thingSel = null; // 크게 보는 물건
+function thingLoad() { try { return JSON.parse(localStorage.getItem(THING_KEY)); } catch (e) { return null; } }
+function thingRecord(s = S) {
+  if (!s || !s.bag) return;
+  const was = thingLoad(), d = was || {}; let fresh = !was;
+  // 도감이 생기기 전부터 지녔던 물건은 언제 얻었는지 모르므로 때를 비워 둔다
+  bagList(s).forEach(n => { if (!d[n]) { const known = was || s.turn === 0; d[n] = known ? { age: s.age } : {}; if (known) freshOf(s).things.push(n); fresh = true; } });
+  if (fresh) try { localStorage.setItem(THING_KEY, JSON.stringify(d)); } catch (e) {}
+}
+function thingGot() { return Object.keys(thingLoad() || {}).filter(n => THINGS.includes(n)); }
+function thingCount() { return thingGot().length; }
+const thingBtn = n => `<button type="button" data-thing="${esc(n)}">${thingImg(n) ? `<img src="${thingImg(n)}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(n)}</b></button>`;
+function thingView() {
+  const got = thingGot();
+  return '<div class="things">' + got.map(thingBtn).join('')
+    + '<div class="locked"><span></span><b>???</b></div>'.repeat(THINGS.length - got.length) + '</div>';
+}
+function thingHtml() {
+  const r = (thingLoad() || {})[thingSel] || {}, src = thingImg(thingSel);
+  return `${src ? `<img src="${src}" alt="" decoding="sync">` : ''}<h2>${esc(thingSel)}</h2><p>${esc(itemDesc(thingSel))}</p>${r.age != null ? `<p class="hint">처음 얻은 때 · ${korAge(r.age)} 살</p>` : ''}<div class="acts"><button class="x" type="button" data-close>닫기</button></div>`;
+}
+// 숨은 이야기 모음: 찾은 이야기를 그때 읽은 글 그대로 남긴다. 판 저장과 따로라 새 판을 시작해도 남는다. 못 찾은 것은 「???」만 보인다
+const HID_KEY = 'joseon-roadmovie-hidden';
+const HID = Object.keys(META).filter(id => META[id].cat === '숨은');
+// 물건이 열쇠가 아닌 두 이야기(숨은-19·20)의 실마리는 봇짐 창 맨 아래에 보인다
+function bagHint() { return S.coin === 0 ? '엽전 한 닢 없는 한겨울에만 보이는 불빛이 있다고 들었다.' : bagList(S).length >= 8 ? '물건이 늘수록 봇짐 속이 조금 수런거린다. 열이 넘으면 섣달 끝 밤에는 잠을 설친다고 한다.' : ''; }
+let hidSel = null;
+function hidLoad() { try { return JSON.parse(localStorage.getItem(HID_KEY)) || {}; } catch (e) { return {}; } }
+function hidRecord() { // 선택지를 고를 때마다 부른다. 다시 만난 이야기는 새로 읽은 글로 바꾼다
+  const ev = S.ev; if (!ev || META[ev.id].cat !== '숨은') return;
+  const d = hidLoad();
+  if (!d[ev.id]) { ev.found = true; freshOf(S).hid.push(ev.id); } // 처음 찾은 이야기: 끝에 한 줄 알린다
+  d[ev.id] = { age: S.age, region: S.region, log: ev.log };
+  try { localStorage.setItem(HID_KEY, JSON.stringify(d)); } catch (e) {}
+}
+function hidCount() { const d = hidLoad(); return HID.filter(id => d[id]).length; }
+function hidView() {
+  const d = hidLoad(), pic = id => `<img src="${catImg(id)}" alt="">`;
+  return [...HID.filter(id => d[id]), ...HID.filter(id => !d[id])].map(id => { // 찾은 것이 위로
+    const r = d[id];
+    return r ? `<button class="dex" type="button" data-hid="${id}">${pic(id)}<span class="dt"><b>${esc(EV[id].name)}</b><span>${esc(META[id].line)}</span><small>${korAge(r.age)} 살 · ${esc(r.region)} · 눌러서 다시 읽기</small></span></button>`
+      : '<div class="dex locked"><span></span><div><b>???</b></div></div>';
+  }).join('') + '<p class="note">어떤 이야기는 지닌 물건과 철과 고장이 맞아야 열립니다. 봇짐 속 물건의 설명을 눈여겨보세요.</p>';
+}
+function hidRead(id) {
+  const r = hidLoad()[id]; glUsed = new Set();
+  return `<img class="art cat" src="${catImg(id)}" alt=""><h2>${esc(EV[id].name)}</h2><p class="note">${korAge(r.age)} 살 · ${esc(r.region)}</p>` + r.log.map(x =>
+    x.t === 'pick' ? `<p class="picked">— ${esc(x.label)}</p>` : (x.t === 'body' ? x.texts : x.segs.filter(g => g.t === 'p').map(g => g.text)).map(t => talkLines(t).map(l => `<p>${gl(l)}</p>`).join('')).join('')).join('');
 }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
     if (d && d.S) {
+      if (d.card && !EV[d.card.id]) loadEvents([d.card]);
       if (!d.S.bag) d.S.bag = d.S.marks['서찰을 태움'] ? {} : { '아버지의 서찰': 1 }; // 봇짐이 생기기 전 저장
       if (!d.S.trail) trailFromMarks(d.S); // 사연 탭이 생기기 전 저장
       if (d.S.rs == null) d.S.rs = (d.S.turn * 2654435761 + d.S.hp * 40503 + d.S.coin) | 0; // 주사위 씨앗이 생기기 전 저장
@@ -581,7 +902,8 @@ function barDiff() {
   return { was, cls: k => now[k] > was[k] ? ' up' : now[k] < was[k] ? ' down' : '' };
 }
 function renderHead() {
-  if (!S) { $('head').innerHTML = ''; $('bar').innerHTML = ''; return; }
+  // 길이 끝난 화면에는 위쪽 띠와 기력 끈을 두지 않는다
+  if (!S || view !== 'play') { $('head').innerHTML = ''; $('bar').innerHTML = ''; return; }
   const si = S.turn % 12, color = SEASON_COLORS[Math.floor(si / 3)];
   document.documentElement.style.setProperty('--accent', color);
   $('head').innerHTML = '';
@@ -592,16 +914,16 @@ function renderHead() {
     <button class="stat${df.cls('food')}" type="button" data-pop="food" aria-expanded="${pop === 'food'}"><small>행량</small><b>${sIco('food')}${S.food}끼</b></button>
     <button class="stat${df.cls('fame')}" type="button" data-pop="fame" aria-expanded="${pop === 'fame'}"><small>명성</small><b>${sIco('fame')}${fameGrade(S)}</b></button>
     <button class="stat${df.cls('skill')}" type="button" data-panel="skill"><small>재주</small><b>${sIco('skill2')}${nSkill}가지</b></button>
-    <button class="stat${df.cls('bag')}" type="button" data-panel="bag"><small>봇짐</small><b>${sIco('bag')}${bagList(S).length}가지</b>${trailNew() ? '<span class="newdot" aria-label="사연 탭에 새 글"></span>' : ''}</button></div>` + brush(true, 2);
+    <button class="stat${df.cls('bag')}" type="button" data-panel="bag"><small>봇짐</small><b>${sIco('bag')}${bagList(S).length}가지</b>${lampNew() ? '<img class="newlamp" src="img/fx_lamp_on_2.webp" alt="사연 탭에 새로 켜진 초롱">' : trailNew() ? '<span class="newdot" aria-label="사연 탭에 새 글"></span>' : ''}</button></div>` + brush(true, 2);
   // 둘째 줄: 기력 끈이 가로를 꽉 채운다 (날짜·장소·나이는 대사창 맨 위로 옮김)
   h += hangRope(S.hp, df.was.hp);
-  if (pop === 'food') h += `<div class="pop"><h3><span>행량 사기</span><span>${S.food}끼 · ${S.coin}닢</span></h3>엽전 ${RULES.foodPrice}닢에 행량 한 끼를 산다. ${partyOf(S).length ? `두 턴마다 나와 일행이 한 끼씩, 모두 ${1 + partyOf(S).length}끼를 먹는다.` : '행량은 두 턴마다 한 끼씩 먹는다.'}<div style="margin-top:10px"><button class="btn" style="border:1px solid var(--ink);min-height:48px;text-align:center" type="button" id="buy" ${S.coin < RULES.foodPrice ? 'disabled' : ''}>${S.coin < RULES.foodPrice ? '엽전이 모자란다' : `한 끼 산다 (엽전 ${RULES.foodPrice})`}</button></div></div>`;
-  if (pop === 'hp') h += `<div class="pop"><h3><span>기력</span><span>${Math.max(0, S.hp)}</span></h3>몸의 힘이자 남은 수명이다. 큰 매듭 하나는 열, 작은 매듭 하나는 하나로 센다. 해가 바뀔 때마다 하나씩 줄고, 행량이 떨어져 굶거나 몸을 다치면 더 준다. 매듭이 다 없어지면 길이 끝난다.</div>`;
+  if (pop === 'food') h += `<div class="pop"><h3><span>행량 사기</span><span>${S.food}끼 · ${S.coin}닢</span></h3>엽전 ${RULES.foodPrice}닢에 행량 한 끼를 삽니다. ${partyOf(S).length ? `두 턴마다 나와 일행이 한 끼씩, 모두 ${1 + partyOf(S).length}끼를 먹습니다.` : '행량은 두 턴마다 한 끼씩 먹습니다.'}<div style="margin-top:10px"><button class="btn" style="min-height:48px;text-align:center" type="button" id="buy" ${S.coin < RULES.foodPrice ? 'disabled' : ''}>${S.coin < RULES.foodPrice ? '엽전이 모자람' : `한 끼 사기 (엽전 ${RULES.foodPrice})`}</button></div></div>`;
+  if (pop === 'hp') h += `<div class="pop"><h3><span>기력</span><span>${Math.max(0, S.hp)}</span></h3>몸의 힘이자 남은 수명입니다. 큰 매듭 하나는 열, 작은 매듭 하나는 하나로 셉니다. 해가 바뀔 때마다 하나씩 줄고, 행량이 떨어져 굶거나 몸을 다치면 더 줄어듭니다. 매듭이 다 없어지면 길이 끝납니다.</div>`;
   if (pop === 'fame') {
     const pct = Math.round(fameSum(S) / 450 * 100);
     h += `<div class="pop"><h3><span>명성</span><span>${pct}% · ${fameGrade(S)}</span></h3>` +
       mapHtml(r => `<span>${S.fame[r] || 0}</span><i><u style="width:${(S.fame[r] || 0) * 2}%"></u></i>`) +
-      `<div class="hint" style="margin-top:8px;border-top:1px solid var(--rule);padding-top:6px">아홉 고을 합계 ${fameSum(S)} / 450. 제주는 전라에서 배로 가고, 명성은 따로 센다. 청나라·왜국은 아직 갈 수 없다.</div></div>`;
+      `<div class="hint topline" style="margin-top:8px;border-top:1px solid var(--rule);padding-top:6px">아홉 고을 합계 ${fameSum(S)} / 450. 제주는 전라에서 배로 가고, 명성은 따로 셉니다. 청나라·왜국은 아직 갈 수 없습니다.</div></div>`;
   }
   $('bar').innerHTML = h;
 }
@@ -629,6 +951,24 @@ function choiceRows(items) {
 const MORE = '<button class="more" type="button" data-act="unfold">아래로 더 읽기</button>';
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pin = null; // 고른 글을 맨 위에 둘 스크롤 자리. 글이 짧아도 그 자리가 남게 이야기 칸 높이를 채운다
+// 바로 앞 이야기를 다시 읽는 칸. 「아래로 더 읽기」 바로 위에 두고, 선택지가 올라와도 그 위에 남는다
+function pastRow() { return S.prev ? `<div class="past"><button type="button" data-panel="past">지난 글</button>${brush(false, 1)}</div>` : ''; }
+function playRows(items) { return choiceRows(items).replace('<div class="cwrap">', pastRow() + '<div class="cwrap">') + MORE; }
+// 다음 이야기로 넘어가기 직전에 부른다. 같은 이벤트의 다음 장면으로 이어질 때는 남기지 않는다
+function leave(go) {
+  const ev = S.ev, log = [...(ev.log || [])];
+  if (!ev.result) log.push({ t: 'body', texts: sceneBody(S), sc: ev.scene }); // 고를 것이 없어 본문만 보고 넘어간 이야기
+  const was = { id: ev.id, log, date: SEASONS[S.turn % 12].replace('·', ' · '), region: ev.how === '도입' ? '한양' : S.region, age: S.age };
+  const r = go(); if (r !== 'scene') S.prev = was; return r;
+}
+function prevHtml() {
+  const v = S.prev, src = catImg(v.id);
+  return `<div class="top"><span>지난 글</span><button class="x" type="button" data-close>닫기</button></div><div class="reread">` +
+    (src ? `<img src="${src}" alt="">` : '') + `<p class="note">${v.date} · ${v.region} · ${korAge(v.age)} 살</p>` +
+    v.log.map((e, i) => e.t === 'pick' ? `<p class="picked">— ${esc(e.label)}</p>`
+      : e.t === 'body' ? (i ? '<div class="sep" aria-hidden="true">· · ·</div>' : '') + e.texts.map(x => talkLines(x).map(l => `<p>${esc(l)}</p>`).join('')).join('')
+      : e.segs.map(g => g.t === 'fx' ? `<p class="fx">${fxHtml(g.text)}</p>` : talkLines(g.text).map(l => `<p>${esc(l)}</p>`).join('')).join('')).join('') + '</div>';
+}
 function place(rise) {
   const box = $('scroll'), st = $('story'), ch = $('choices'), more = ch.querySelector('.more');
   const full = ch.offsetHeight, band = more ? more.offsetTop + more.offsetHeight : full;
@@ -687,53 +1027,69 @@ $('scroll').addEventListener('wheel', stopGlide, { passive: true });
 
 // 삽화 배치: 주소 뒤에 ?end=bottom 처럼 붙이면 시안을 바꿔 볼 수 있다
 const ART = Object.assign({ end: 'top' }, Object.fromEntries(new URLSearchParams(location.search)));
-const END_IMG = { '뿌리': 'ppuri', '소문': 'somun', '세력-01': 'seowon', '세력-02': 'gomjae', '세력-03': 'bp', '바다': 'bada', '천수': 'cheonsu', '행려': 'haengryeo', '횡사': 'hoengsa' };
+const END_IMG = { '뿌리': 'ppuri', '소문': 'somunb', '세력-01': 'seowon', '세력-02': 'gomjaeb', '세력-03': 'bp', '바다': 'bada', '천수': 'cheonsu', '행려': 'haengryeo', '횡사': 'hoengsa' };
 // 그림 이름 → 파일 (이름 끝 _c는 컬러)
 function artFile(n) { return `img/${n}.jpg`; }
 function endImg(id) { const k = Object.keys(END_IMG).find(k => id.includes(k)); return k ? artFile(`end_${END_IMG[k]}_c`) : null; }
 // 표지 세 장(고르기는 page.html의 pickCover)
 const COVER_ALT = ['흰 두루마기에 봇짐을 멘 나그네가 해 뜨는 구름바다를 바라보는 뒷모습 그림', '옥색 도포를 입은 나그네가 단풍 든 산과 강, 마을을 내려다보는 뒷모습 그림', '보름달 아래 청사초롱을 든 나그네가 나무다리를 건너는 그림'];
 // 다단계 견본 5건은 갈래 그림 대신 전용 삽화
-const EV_IMG = { '신분-양반-00': 'm_yb00_c', '신분-양반-01': 'm_yb01_c', '신분-양반-02': 'm_yb02_c', '신분-양반-03': 'm_yb03_c', '신분-양반-04': 'm_yb04_c', '신분-양반-05': 'm_yb05_c', '신분-양반-06': 'm_yb06_c', '신분-양반-07': 'm_yb07_c', '신분-양반-08': 'm_yb08_c', '신분-양반-09': 'm_yb09_c', '신분-양반-10': 'm_yb10_c', '신분-양반-11': 'm_yb11_c', '신분-양반-12': 'm_yb12_c', '신분-양반-13': 'm_yb13_c', '신분-양반-14': 'm_yb14_c', '신분-양반-15': 'm_yb15_c', '신분-양반-16': 'm_yb16_c', '신분-양반-17': 'm_yb17_c', '신분-양반-18': 'm_yb18_c', '신분-양반-19': 'm_yb19_c', '신분-양반-20': 'm_yb20_c', '신분-양반-21': 'm_yb21_c', '신분-양반-22': 'm_yb22_c', '신분-양반-23': 'm_yb23_c', '신분-양반-24': 'm_yb24_c', '신분-양반-25': 'm_yb25_c', '세력-부상-01': 'm_bp01_c', '세력-부상-02': 'm_bp02_c', '세력-부상-03': 'm_bp03_c', '세력-부상-04': 'm_bp04_c', '세력-부상-05': 'm_bp05_c', '세력-부상-06': 'm_bp06_c', '세력-부상-07': 'm_bp07_c', '세력-부상-08': 'm_bp08_c', '세력-부상-09': 'm_bp09_c', '세력-부상-10': 'm_bp10_c', '세력-부상-11': 'm_bp11_c', '세력-부상-12': 'm_bp12_c', '세력-부상-13': 'm_bp13_c', '일반-길-13': 'm_busang_c', '일반-길-14': 'm_gaekju_c', '일반-인연-13': 'm_anak_c', '일반-인연-14': 'm_gwangdae_c', '일반-기연-12': 'm_pyesa_c',
+const EV_IMG = { '신분-양반-00': 'm_yb00_c', '신분-양반-01': 'm_yb01b_c', '신분-양반-02': 'm_yb02b_c', '신분-양반-03': 'm_yb03_c', '신분-양반-04': 'm_yb04_c', '신분-양반-05': 'm_yb05b_c', '신분-양반-06': 'm_yb06_c', '신분-양반-07': 'm_yb07_c', '신분-양반-08': 'm_yb08b_c', '신분-양반-09': 'm_yb09_c', '신분-양반-10': 'm_yb10_c', '신분-양반-11': 'm_yb11_c', '신분-양반-12': 'm_yb12_c', '신분-양반-13': 'm_yb13b_c', '신분-양반-14': 'm_yb14_c', '신분-양반-15': 'm_yb15_c', '신분-양반-16': 'm_yb16_c', '신분-양반-17': 'm_yb17_c', '신분-양반-18': 'm_yb18b_c', '신분-양반-19': 'm_yb19_c', '신분-양반-20': 'm_yb20b_c', '신분-양반-21': 'm_yb21b_c', '신분-양반-22': 'm_yb22_c', '신분-양반-23': 'm_yb23b_c', '신분-양반-24': 'm_yb24b_c', '신분-양반-25': 'm_yb25_c', '세력-부상-01': 'm_bp01_c', '세력-부상-02': 'm_bp02b_c', '세력-부상-03': 'm_bp03b_c', '세력-부상-04': 'm_bp04_c', '세력-부상-05': 'm_bp05_c', '세력-부상-06': 'm_bp06_c', '세력-부상-07': 'm_bp07b_c', '세력-부상-08': 'm_bp08b_c', '세력-부상-09': 'm_bp09b_c', '세력-부상-10': 'm_bp10_c', '세력-부상-11': 'm_bp11b_c', '세력-부상-12': 'm_bp12_c', '세력-부상-13': 'm_bp13b_c', '일반-길-13': 'm_busang_c', '일반-길-14': 'm_gaekju_c', '일반-인연-13': 'm_anak_c', '일반-인연-14': 'm_gwangdaeb_c', '일반-기연-12': 'm_pyesa_c',
   // 누렁이 이벤트 삽화
-  '일반-길-18': 'm_nr_join_c', '일반-길-19': 'm_nr_night_c', '일반-길-20': 'm_nr_village_c', '일행-누렁이-01': 'm_nr01_c', '일행-누렁이-02': 'm_nr02_c', '일행-누렁이-03': 'm_nr03_c', '일행-누렁이-04': 'm_nr04_c', '일행-누렁이-05': 'm_nr05_c', '일행-누렁이-06': 'm_nr06_c', '일행-누렁이-07': 'm_nr07_c', '일행-누렁이-08': 'm_nr08_c', '일행-누렁이-09': 'm_nr09_c', '일행-누렁이-10': 'm_nr10_c',
+  '일반-길-18': 'm_nr_join_c', '일반-길-19': 'm_nr_night_c', '일반-길-20': 'm_nr_village_c', '일행-누렁이-01': 'm_nr01_c', '일행-누렁이-02': 'm_nr02_c', '일행-누렁이-03': 'm_nr03_c', '일행-누렁이-04': 'm_nr04b_c', '일행-누렁이-05': 'm_nr05_c', '일행-누렁이-06': 'm_nr06_c', '일행-누렁이-07': 'm_nr07_c', '일행-누렁이-08': 'm_nr08b_c', '일행-누렁이-09': 'm_nr09b_c', '일행-누렁이-10': 'm_nr10_c',
   // 돌쇠 이야기 삽화
-  '일반-길-51': 'm_ds00_c', '일행-돌쇠-01': 'm_ds01_c', '일행-돌쇠-02': 'm_ds02_c', '일행-돌쇠-03': 'm_ds03_c', '일행-돌쇠-04': 'm_ds04_c', '일행-돌쇠-05': 'm_ds05_c', '일행-돌쇠-06': 'm_ds06_c', '일행-돌쇠-07': 'm_ds07_c', '일행-돌쇠-08': 'm_ds08_c', '일행-돌쇠-09': 'm_ds09_c', '일행-돌쇠-10': 'm_ds10_c', '일행-돌쇠-11': 'm_ds11_c', '일행-돌쇠-12': 'm_ds12_c', '일행-돌쇠-13': 'm_ds13_c', '일행-돌쇠-14': 'm_ds14_c', '일행-돌쇠-15': 'm_ds15_c',
+  '일반-길-51': 'm_ds00_c', '일행-돌쇠-01': 'm_ds01_c', '일행-돌쇠-02': 'm_ds02b_c', '일행-돌쇠-03': 'm_ds03c_c', '일행-돌쇠-04': 'm_ds04_c', '일행-돌쇠-05': 'm_ds05_c', '일행-돌쇠-06': 'm_ds06b_c', '일행-돌쇠-07': 'm_ds07_c', '일행-돌쇠-08': 'm_ds08_c', '일행-돌쇠-09': 'm_ds09_c', '일행-돌쇠-10': 'm_ds10_c', '일행-돌쇠-11': 'm_ds11_c', '일행-돌쇠-12': 'm_ds12b_c', '일행-돌쇠-13': 'm_ds13_c', '일행-돌쇠-14': 'm_ds14b_c', '일행-돌쇠-15': 'm_ds15_c',
   // 황 노인 이야기 삽화
-  '일반-길-52': 'm_hw00_c', '일행-황노인-01': 'm_hw01_c', '일행-황노인-02': 'm_hw02_c', '일행-황노인-03': 'm_hw03_c', '일행-황노인-04': 'm_hw04_c', '일행-황노인-05': 'm_hw05_c', '일행-황노인-06': 'm_hw06_c', '일행-황노인-07': 'm_hw07_c', '일행-황노인-08': 'm_hw08_c', '일행-황노인-09': 'm_hw09_c', '일행-황노인-10': 'm_hw10_c', '일행-황노인-11': 'm_hw11_c', '일행-황노인-12': 'm_hw12_c', '일행-황노인-13': 'm_hw13_c', '일행-황노인-14': 'm_hw14_c', '일행-황노인-15': 'm_hw15_c',
+  '일반-길-52': 'm_hw00b_c', '일행-황노인-01': 'm_hw01_c', '일행-황노인-02': 'm_hw02b_c', '일행-황노인-03': 'm_hw03_c', '일행-황노인-04': 'm_hw04b_c', '일행-황노인-05': 'm_hw05b_c', '일행-황노인-06': 'm_hw06_c', '일행-황노인-07': 'm_hw07_c', '일행-황노인-08': 'm_hw08_c', '일행-황노인-09': 'm_hw09b_c', '일행-황노인-10': 'm_hw10b_c', '일행-황노인-11': 'm_hw11_c', '일행-황노인-12': 'm_hw12_c', '일행-황노인-13': 'm_hw13_c', '일행-황노인-14': 'm_hw14_c', '일행-황노인-15': 'm_hw15_c',
   // 이쁜이 이야기 삽화
-  '일반-길-53': 'm_ip00_c', '일행-이쁜이-01': 'm_ip01_c', '일행-이쁜이-02': 'm_ip02_c', '일행-이쁜이-03': 'm_ip03_c', '일행-이쁜이-04': 'm_ip04_c', '일행-이쁜이-05': 'm_ip05_c', '일행-이쁜이-06': 'm_ip06_c', '일행-이쁜이-07': 'm_ip07_c', '일행-이쁜이-08': 'm_ip08_c', '일행-이쁜이-09': 'm_ip09_c', '일행-이쁜이-10': 'm_ip10_c', '일행-이쁜이-11': 'm_ip11_c', '일행-이쁜이-12': 'm_ip12_c', '일행-이쁜이-13': 'm_ip13_c', '일행-이쁜이-14': 'm_ip14_c', '일행-이쁜이-15': 'm_ip15_c', '일행-이쁜이-16': 'm_ip16_c', '일행-이쁜이-17': 'm_ip17_c', '일행-이쁜이-18': 'm_ip18_c', '일행-이쁜이-19': 'm_ip19_c', '일행-이쁜이-20': 'm_ip20_c', '일행-이쁜이-21': 'm_ip21b_c',
+  '일반-길-53': 'm_ip00c_c', '일행-이쁜이-01': 'm_ip01b_c', '일행-이쁜이-02': 'm_ip02b_c', '일행-이쁜이-03': 'm_ip03b_c', '일행-이쁜이-04': 'm_ip04b_c', '일행-이쁜이-05': 'm_ip05b_c', '일행-이쁜이-06': 'm_ip06b_c', '일행-이쁜이-07': 'm_ip07b_c', '일행-이쁜이-08': 'm_ip08_c', '일행-이쁜이-09': 'm_ip09_c', '일행-이쁜이-10': 'm_ip10b_c', '일행-이쁜이-11': 'm_ip11b_c', '일행-이쁜이-12': 'm_ip12b_c', '일행-이쁜이-13': 'm_ip13_c', '일행-이쁜이-14': 'm_ip14b_c', '일행-이쁜이-15': 'm_ip15_c', '일행-이쁜이-16': 'm_ip16b_c', '일행-이쁜이-17': 'm_ip17c_c', '일행-이쁜이-18': 'm_ip18_c', '일행-이쁜이-19': 'm_ip19b_c', '일행-이쁜이-20': 'm_ip20b_c', '일행-이쁜이-21': 'm_ip21b_c',
   // 묵재 이야기 삽화
-  '일반-길-54': 'm_mj00_c', '일행-묵재-01': 'm_mj01_c', '일행-묵재-02': 'm_mj02_c', '일행-묵재-03': 'm_mj03_c', '일행-묵재-04': 'm_mj04_c', '일행-묵재-05': 'm_mj05_c', '일행-묵재-06': 'm_mj06_c', '일행-묵재-07': 'm_mj07_c', '일행-묵재-08': 'm_mj08_c', '일행-묵재-09': 'm_mj09_c', '일행-묵재-10': 'm_mj10_c', '일행-묵재-11': 'm_mj11_c', '일행-묵재-12': 'm_mj12_c', '일행-묵재-13': 'm_mj13_c', '일행-묵재-14': 'm_mj14_c', '일행-묵재-15': 'm_mj15_c',
+  '일반-길-54': 'm_mj00b_c', '일행-묵재-01': 'm_mj01b_c', '일행-묵재-02': 'm_mj02b_c', '일행-묵재-03': 'm_mj03_c', '일행-묵재-04': 'm_mj04_c', '일행-묵재-05': 'm_mj05b_c', '일행-묵재-06': 'm_mj06_c', '일행-묵재-07': 'm_mj07b_c', '일행-묵재-08': 'm_mj08_c', '일행-묵재-09': 'm_mj09_c', '일행-묵재-10': 'm_mj10_c', '일행-묵재-11': 'm_mj11_c', '일행-묵재-12': 'm_mj12_c', '일행-묵재-13': 'm_mj13_c', '일행-묵재-14': 'm_mj14b_c', '일행-묵재-15': 'm_mj15_c',
   // 뚝보 이야기 삽화
-  '일반-길-55': 'm_dd00_c', '일행-뚝보-01': 'm_dd01_c', '일행-뚝보-02': 'm_dd02_c', '일행-뚝보-03': 'm_dd03_c', '일행-뚝보-04': 'm_dd04_c', '일행-뚝보-05': 'm_dd05_c', '일행-뚝보-06': 'm_dd06_c', '일행-뚝보-07': 'm_dd07_c', '일행-뚝보-08': 'm_dd08_c', '일행-뚝보-09': 'm_dd09_c', '일행-뚝보-10': 'm_dd10_c', '일행-뚝보-11': 'm_dd11_c', '일행-뚝보-12': 'm_dd12_c', '일행-뚝보-13': 'm_dd13_c', '일행-뚝보-14': 'm_dd14_c', '일행-뚝보-15': 'm_dd15_c',
+  '일반-길-55': 'm_dd00b_c', '일행-뚝보-01': 'm_dd01b_c', '일행-뚝보-02': 'm_dd02b_c', '일행-뚝보-03': 'm_dd03_c', '일행-뚝보-04': 'm_dd04_c', '일행-뚝보-05': 'm_dd05_c', '일행-뚝보-06': 'm_dd06_c', '일행-뚝보-07': 'm_dd07b_c', '일행-뚝보-08': 'm_dd08b_c', '일행-뚝보-09': 'm_dd09b_c', '일행-뚝보-10': 'm_dd10_c', '일행-뚝보-11': 'm_dd11_c', '일행-뚝보-12': 'm_dd12b_c', '일행-뚝보-13': 'm_dd13b_c', '일행-뚝보-14': 'm_dd14_c', '일행-뚝보-15': 'm_dd15_c',
   // 누렁이 11~15 이야기 삽화
-  '일행-누렁이-11': 'm_nr11_c', '일행-누렁이-12': 'm_nr12_c', '일행-누렁이-13': 'm_nr13_c', '일행-누렁이-14': 'm_nr14_c', '일행-누렁이-15': 'm_nr15_c',
+  '일행-누렁이-11': 'm_nr11b_c', '일행-누렁이-12': 'm_nr12b_c', '일행-누렁이-13': 'm_nr13_c', '일행-누렁이-14': 'm_nr14_c', '일행-누렁이-15': 'm_nr15b_c',
   // 검은 돛배 이야기 삽화
-  '사연-돛배-01': 'm_db01_c', '사연-돛배-02': 'm_db02_c', '사연-돛배-03': 'm_db03_c', '사연-돛배-04': 'm_db04_c', '사연-돛배-05': 'm_db05_c', '사연-돛배-06': 'm_db06_c', '사연-돛배-07': 'm_db07_c', '사연-돛배-08': 'm_db08_c', '사연-돛배-09': 'm_db09b_c', '사연-돛배-10': 'm_db10_c', '사연-돛배-11': 'm_db11_c', '사연-돛배-12': 'm_db12_c', '사연-돛배-13': 'm_db13_c', '사연-돛배-14': 'm_db14_c', '사연-돛배-15': 'm_db15_c', '사연-돛배-16': 'm_db16_c', '사연-돛배-17': 'm_db17_c', '사연-돛배-18': 'm_db18_c', '사연-돛배-19': 'm_db19_c', '사연-돛배-20': 'm_db20b_c',
+  '사연-돛배-01': 'm_db01_c', '사연-돛배-02': 'm_db02b_c', '사연-돛배-03': 'm_db03b_c', '사연-돛배-04': 'm_db04b_c', '사연-돛배-05': 'm_db05b_c', '사연-돛배-06': 'm_db06_c', '사연-돛배-07': 'm_db07_c', '사연-돛배-08': 'm_db08_c', '사연-돛배-09': 'm_db09b_c', '사연-돛배-10': 'm_db10_c', '사연-돛배-11': 'm_db11b_c', '사연-돛배-12': 'm_db12_c', '사연-돛배-13': 'm_db13_c', '사연-돛배-14': 'm_db14b_c', '사연-돛배-15': 'm_db15_c', '사연-돛배-16': 'm_db16_c', '사연-돛배-17': 'm_db17_c', '사연-돛배-18': 'm_db18_c', '사연-돛배-19': 'm_db19b_c', '사연-돛배-20': 'm_db20c_c',
   // 뿌리내림 이야기 삽화
-  '사연-뿌리-01': 'm_pr01b_c', '사연-뿌리-02': 'm_pr02b_c', '사연-뿌리-03': 'm_pr03_c', '사연-뿌리-04': 'm_pr04_c', '사연-뿌리-05': 'm_pr05b_c', '사연-뿌리-06': 'm_pr06b_c', '사연-뿌리-07': 'm_pr07b_c', '사연-뿌리-08': 'm_pr08b_c', '사연-뿌리-09': 'm_pr09b_c', '사연-뿌리-10': 'm_pr10b_c', '사연-뿌리-11': 'm_pr11b_c', '사연-뿌리-12': 'm_pr12b_c', '사연-뿌리-13': 'm_pr13b_c', '사연-뿌리-14': 'm_pr14b_c', '사연-뿌리-15': 'm_pr15b_c', '사연-뿌리-16': 'm_pr16b_c', '사연-뿌리-17': 'm_pr17b_c', '사연-뿌리-18': 'm_pr18b_c', '사연-뿌리-19': 'm_pr19b_c', '사연-뿌리-20': 'm_pr20b_c',
+  '사연-뿌리-01': 'm_pr01b_c', '사연-뿌리-02': 'm_pr02c_c', '사연-뿌리-03': 'm_pr03b_c', '사연-뿌리-04': 'm_pr04b_c', '사연-뿌리-05': 'm_pr05b_c', '사연-뿌리-06': 'm_pr06b_c', '사연-뿌리-07': 'm_pr07b_c', '사연-뿌리-08': 'm_pr08c_c', '사연-뿌리-09': 'm_pr09b_c', '사연-뿌리-10': 'm_pr10c_c', '사연-뿌리-11': 'm_pr11b_c', '사연-뿌리-12': 'm_pr12b_c', '사연-뿌리-13': 'm_pr13c_c', '사연-뿌리-14': 'm_pr14c_c', '사연-뿌리-15': 'm_pr15c_c', '사연-뿌리-16': 'm_pr16b_c', '사연-뿌리-17': 'm_pr17c_c', '사연-뿌리-18': 'm_pr18b_c', '사연-뿌리-19': 'm_pr19c_c', '사연-뿌리-20': 'm_pr20b_c',
   // 소문 이야기 삽화
-  '사연-소문-01': 'm_sm01b_c', '사연-소문-02': 'm_sm02_c', '사연-소문-03': 'm_sm03_c', '사연-소문-04': 'm_sm04b_c', '사연-소문-05': 'm_sm05b_c', '사연-소문-06': 'm_sm06b_c', '사연-소문-07': 'm_sm07b_c', '사연-소문-08': 'm_sm08b_c', '사연-소문-09': 'm_sm09b_c', '사연-소문-10': 'm_sm10b_c', '사연-소문-11': 'm_sm11b_c', '사연-소문-12': 'm_sm12_c', '사연-소문-13': 'm_sm13_c', '사연-소문-14': 'm_sm14_c', '사연-소문-15': 'm_sm15b_c', '사연-소문-16': 'm_sm16_c', '사연-소문-17': 'm_sm17_c', '사연-소문-18': 'm_sm18b_c', '사연-소문-19': 'm_sm19b_c', '사연-소문-20': 'm_sm20b_c',
-  '세력-서원-01': 'm_sw01_c', '세력-서원-02': 'm_sw02_c', '세력-서원-03': 'm_sw03_c', '세력-서원-04': 'm_sw04_c', '세력-서원-05': 'm_sw05_c', '세력-서원-06': 'm_sw06_c',
-  '세력-서원-07': 'm_sw07_c', '세력-서원-08': 'm_sw08_c', '세력-서원-09': 'm_sw09_c', '세력-서원-10': 'm_sw10_c', '세력-서원-11': 'm_sw11_c', '세력-서원-12': 'm_sw12_c',
-  '세력-서원-13': 'm_sw13_c', '세력-서원-14': 'm_sw14_c', '세력-서원-15': 'm_sw15_c', '세력-서원-16': 'm_sw16_c', '세력-서원-17': 'm_sw17_c', '세력-서원-18': 'm_sw18_c',
-  '세력-서원-19': 'm_sw19_c', '세력-서원-20': 'm_sw20_c', '세력-서원-21': 'm_sw21_c', '세력-서원-22': 'm_sw22_c', '세력-서원-23': 'm_sw23_c', '세력-화적-02': 'm_hj02_c',
-  '세력-화적-03': 'm_hj03_c', '세력-화적-04': 'm_hj04_c', '세력-화적-05': 'm_hj05_c', '세력-화적-06': 'm_hj06_c', '세력-화적-07': 'm_hj07_c', '세력-화적-08': 'm_hj08_c',
-  '세력-화적-09': 'm_hj09_c', '세력-화적-10': 'm_hj10_c', '세력-화적-11': 'm_hj11_c', '세력-화적-12': 'm_hj12_c', '세력-화적-13': 'm_hj13_c', '세력-화적-14': 'm_hj14_c',
-  '세력-화적-15': 'm_hj15_c', '세력-화적-16': 'm_hj16_c', '세력-화적-17': 'm_hj17_c', '세력-화적-18': 'm_hj18_c', '세력-화적-19': 'm_hj19_c', '세력-화적-20': 'm_hj20_c',
-  '세력-화적-21': 'm_hj21_c', '세력-화적-22': 'm_hj22_c', '세력-화적-23': 'm_hj23_c', '세력-부상-14': 'm_bp14_c', '세력-부상-15': 'm_bp15_c', '세력-부상-16': 'm_bp16_c',
-  '세력-부상-17': 'm_bp17_c', '세력-부상-18': 'm_bp18_c', '세력-부상-19': 'm_bp19_c', '세력-부상-20': 'm_bp20_c', '세력-부상-21': 'm_bp21_c', '세력-부상-22': 'm_bp22_c',
+  '사연-소문-01': 'm_sm01c_c', '사연-소문-02': 'm_sm02b_c', '사연-소문-03': 'm_sm03_c', '사연-소문-04': 'm_sm04b_c', '사연-소문-05': 'm_sm05b_c', '사연-소문-06': 'm_sm06b_c', '사연-소문-07': 'm_sm07c_c', '사연-소문-08': 'm_sm08c_c', '사연-소문-09': 'm_sm09c_c', '사연-소문-10': 'm_sm10c_c', '사연-소문-11': 'm_sm11c_c', '사연-소문-12': 'm_sm12_c', '사연-소문-13': 'm_sm13b_c', '사연-소문-14': 'm_sm14_c', '사연-소문-15': 'm_sm15b_c', '사연-소문-16': 'm_sm16b_c', '사연-소문-17': 'm_sm17_c', '사연-소문-18': 'm_sm18c_c', '사연-소문-19': 'm_sm19c_c', '사연-소문-20': 'm_sm20c_c',
+  '세력-서원-01': 'm_sw01_c', '세력-서원-02': 'm_sw02b_c', '세력-서원-03': 'm_sw03_c', '세력-서원-04': 'm_sw04_c', '세력-서원-05': 'm_sw05b_c', '세력-서원-06': 'm_sw06_c',
+  '세력-서원-07': 'm_sw07_c', '세력-서원-08': 'm_sw08b_c', '세력-서원-09': 'm_sw09b_c', '세력-서원-10': 'm_sw10_c', '세력-서원-11': 'm_sw11_c', '세력-서원-12': 'm_sw12_c',
+  '세력-서원-13': 'm_sw13b_c', '세력-서원-14': 'm_sw14b_c', '세력-서원-15': 'm_sw15b_c', '세력-서원-16': 'm_sw16_c', '세력-서원-17': 'm_sw17b_c', '세력-서원-18': 'm_sw18b_c',
+  '세력-서원-19': 'm_sw19_c', '세력-서원-20': 'm_sw20_c', '세력-서원-21': 'm_sw21_c', '세력-서원-22': 'm_sw22_c', '세력-서원-23': 'm_sw23_c', '세력-화적-02': 'm_hj02b_c',
+  '세력-화적-03': 'm_hj03b_c', '세력-화적-04': 'm_hj04_c', '세력-화적-05': 'm_hj05b_c', '세력-화적-06': 'm_hj06_c', '세력-화적-07': 'm_hj07b_c', '세력-화적-08': 'm_hj08_c',
+  '세력-화적-09': 'm_hj09b_c', '세력-화적-10': 'm_hj10b_c', '세력-화적-11': 'm_hj11b_c', '세력-화적-12': 'm_hj12_c', '세력-화적-13': 'm_hj13b_c', '세력-화적-14': 'm_hj14b_c',
+  '세력-화적-15': 'm_hj15b_c', '세력-화적-16': 'm_hj16_c', '세력-화적-17': 'm_hj17_c', '세력-화적-18': 'm_hj18b_c', '세력-화적-19': 'm_hj19b_c', '세력-화적-20': 'm_hj20b_c',
+  '세력-화적-21': 'm_hj21b_c', '세력-화적-22': 'm_hj22_c', '세력-화적-23': 'm_hj23b_c', '세력-부상-14': 'm_bp14b_c', '세력-부상-15': 'm_bp15b_c', '세력-부상-16': 'm_bp16b_c',
+  '세력-부상-17': 'm_bp17b_c', '세력-부상-18': 'm_bp18b_c', '세력-부상-19': 'm_bp19b_c', '세력-부상-20': 'm_bp20b_c', '세력-부상-21': 'm_bp21b_c', '세력-부상-22': 'm_bp22b_c',
   '세력-부상-23': 'm_bp23_c',
-  '세상-절기-01': 'm_ss01_c', '세상-절기-02': 'm_ss02_c', '세상-절기-03': 'm_ss03_c', '세상-절기-04': 'm_ss04_c', '세상-천재-01': 'm_ss05_c', '세상-천재-02': 'm_ss06_c', '세상-천재-03': 'm_ss07_c', '세상-천재-04': 'm_ss08_c', '세상-천재-05': 'm_ss09_c', '세상-천재-06': 'm_ss10_c',
-  '세력-화적-01': 'm_hj01_c'
+  '세상-절기-01': 'm_ss01b_c', '세상-절기-02': 'm_ss02_c', '세상-절기-03': 'm_ss03b_c', '세상-절기-04': 'm_ss04_c', '세상-천재-01': 'm_ss05_c', '세상-천재-02': 'm_ss06b_c', '세상-천재-03': 'm_ss07_c', '세상-천재-04': 'm_ss08b_c', '세상-천재-05': 'm_ss09b_c', '세상-천재-06': 'm_ss10_c',
+  '세력-화적-01': 'm_hj01b_c',
+  '숨은-01': 'm_hs01_c', '숨은-02': 'm_hs02_c', '숨은-03': 'm_hs03_c', '숨은-04': 'm_hs04_c', '숨은-05': 'm_hs05_c', '숨은-06': 'm_hs06_c', '숨은-07': 'm_hs07_c', '숨은-08': 'm_hs08_c', '숨은-09': 'm_hs09_c', '숨은-10': 'm_hs10_c',
+  '숨은-11': 'm_hs11_c', '숨은-12': 'm_hs12_c', '숨은-13': 'm_hs13_c', '숨은-14': 'm_hs14_c', '숨은-15': 'm_hs15_c', '숨은-16': 'm_hs16_c', '숨은-17': 'm_hs17_c', '숨은-18': 'm_hs18_c', '숨은-19': 'm_hs19_c', '숨은-20': 'm_hs20_c',
+  '일반-인연-29': 'm_sori_c', '일반-재회-01': 'm_re01_c', '일반-재회-02': 'm_re02_c', '일반-재회-03': 'm_re03_c', '일반-재회-04': 'm_re04_c', '일반-인연-05': 'm_gilil_c',
+  '일반-재회-05': 'm_re05_c', '일반-재회-06': 'm_re06_c', '일반-길-32': 'm_solost_c', '일반-재회-07': 'm_re07_c', '일반-재회-08': 'm_re08_c', '일반-길-16': 'm_chonggak_c',
+  '일반-재회-09': 'm_re09_c', '일반-재회-10': 'm_re10_c', '일반-재회-11': 'm_re11_c', '일반-재회-12': 'm_re12_c', '일반-인연-24': 'm_meoseum_c', '일반-재회-13': 'm_re13_c',
+  '일반-재회-14': 'm_re14_c', '일반-재회-15': 'm_re15_c', '일반-재회-16': 'm_re16_c', '일반-재회-17': 'm_re17_c', '일반-재회-18': 'm_re18_c',
+  // 앞사람의 흔적: 06은 앞사람이 몸담은 곳, 12는 앞사람의 벗에 따라 그림이 다르다
+  '흔적-앞사람-01': 'm_ap01_c', '흔적-앞사람-02': 'm_ap02b_c', '흔적-앞사람-03': 'm_ap03_c', '흔적-앞사람-04': 'm_ap04_c', '흔적-앞사람-05': 'm_ap05_c', '흔적-앞사람-07': 'm_ap07_c', '흔적-앞사람-08': 'm_ap08_c', '흔적-앞사람-09': 'm_ap09_c', '흔적-앞사람-10': 'm_ap10_c', '흔적-앞사람-11': 'm_ap11_c', '흔적-앞사람-13': 'm_ap13_c', '흔적-앞사람-14': 'm_ap14_c',
+  '흔적-앞사람-06': s => `m_ap06${{ '엔딩-세력-01': 'a', '엔딩-세력-02': 'b', '엔딩-세력-03': 'c' }[s.past.end]}_c`,
+  '흔적-앞사람-12': s => `m_ap12${{ '누렁이': 'nr', '돌쇠': 'dsb', '황 노인': 'hw', '이쁜이': 'ip', '묵재': 'mj', '뚝보': 'dd' }[s.past.friend]}_c`,
+  // 일행끼리 얽히는 이야기 삽화
+  '일행-사이-01': 'm_pa01_c', '일행-사이-02': 'm_pa02_c', '일행-사이-03': 'm_pa03_c', '일행-사이-04': 'm_pa04_c', '일행-사이-05': 'm_pa05b_c', '일행-사이-06': 'm_pa06_c',
+  '일행-사이-07': 'm_pa07_c', '일행-사이-08': 'm_pa08_c', '일행-사이-09': 'm_pa09_c', '일행-사이-10': 'm_pa10_c', '일행-사이-11': 'm_pa11_c', '일행-사이-12': 'm_pa12_c',
+  '일행-사이-13': 'm_pa13_c', '일행-사이-14': 'm_pa14_c', '일행-사이-15': 'm_pa15_c', '일행-사이-16': 'm_pa16_c', '일행-사이-17': 'm_pa17_c', '일행-사이-18': 'm_pa18_c',
+  '일행-사이-19': 'm_pa19_c', '일행-사이-20': 'm_pa20_c', '일행-사이-21': 'm_pa21_c', '일행-사이-22': 'm_pa22_c', '일행-사이-23': 'm_pa23_c', '일행-사이-24': 'm_pa24_c',
+  '일행-사이-25': 'm_pa25_c', '일행-사이-26': 'm_pa26_c', '일행-사이-27': 'm_pa27_c', '일행-사이-28': 'm_pa28_c', '일행-사이-29': 'm_pa29_c', '일행-사이-30': 'm_pa30_c'
 };
 // 연필 소묘 그림 (2026-12-20 사용자 요청): 이야기 위 가운데에 작게, 흰 바탕은 한지에 스며들게. 이벤트 id → img/ 파일 이름(확장자 빼고)
 const SKETCH = {};
 // 그림을 글 중간에 둘 이벤트: [장면 번호(0부터), 그 문단 첫머리 글]. 그 문단 바로 앞에 그림이 들어가고 맨 위 그림은 빠진다
 const EV_IMG_AT = {
-  '사연-돛배-01': [0, '"내가 봤다니까'], '사연-돛배-02': [0, '포구가 있고'], '사연-돛배-03': [0, '그런데 사람들이'], '사연-돛배-05': [0, '방 옆에 군관'], '사연-돛배-06': [0, '마을은 없었다'], '사연-돛배-07': [0, '"길손."'], '사연-돛배-08': [0, '영감이 주머니를'], '사연-돛배-09': [0, '달래가 등잔에'], '사연-돛배-10': [1, '가까이서 본'], '사연-돛배-11': [0, '견디다 못해'], '사연-돛배-12': [0, '나는 담 너머를'], '사연-돛배-13': [0, '이레째'], '사연-돛배-14': [0, '소금 가마'], '사연-돛배-15': [0, '수영은 포구'], '사연-돛배-16': [0, '사흘째 밤'], '사연-돛배-17': [0, '방문이 열려'], '사연-돛배-18': [0, '영감은 품에서'], '사연-돛배-20': [0, '달래가 물길'],
-  '사연-뿌리-02': [0, '장독대 옆에'], '사연-뿌리-03': [0, '사내들이'], '사연-뿌리-04': [0, '못줄이'], '사연-뿌리-06': [0, '너덜겅에서'], '사연-뿌리-07': [0, '개울 저편'], '사연-뿌리-08': [0, '개울가 집은'], '사연-뿌리-09': [0, '"자네 얼굴에'], '사연-뿌리-11': [0, '"밥은 먹더냐'], '사연-뿌리-12': [0, '사다리를'], '사연-뿌리-13': [0, '내일이'], '사연-뿌리-14': [0, '불을 지폈다'], '사연-뿌리-17': [0, '"펴겠네."'], '사연-뿌리-19': [0, '톡, 하고'],
+  '사연-돛배-01': [0, '"내가 봤다니까'], '사연-돛배-02': [0, '포구가 있고'], '사연-돛배-03': [0, '그런데 사람들이'], '사연-돛배-05': [0, '방 옆에 군관'], '사연-돛배-06': [0, '마을은 없었다'], '사연-돛배-07': [0, '"길손."'], '사연-돛배-08': [0, '영감이 주머니를'], '사연-돛배-09': [0, '달래가 등잔에'], '사연-돛배-10': [1, '가까이서 본'], '사연-돛배-11': [0, '견디다 못해'], '사연-돛배-12': [0, '나는 담 너머를'], '사연-돛배-13': [0, '이레째'], '사연-돛배-14': [0, '소금섬'], '사연-돛배-15': [0, '수영은 포구'], '사연-돛배-16': [0, '사흘째 밤'], '사연-돛배-17': [0, '방문이 열려'], '사연-돛배-18': [0, '영감은 품에서'], '사연-돛배-20': [0, '달래가 물길'],
+  '사연-뿌리-02': [0, '장독대 옆에'], '사연-뿌리-03': [0, '사내들이'], '사연-뿌리-04': [0, '노래가 한 마디'], '사연-뿌리-06': [0, '너덜겅에서'], '사연-뿌리-07': [0, '개울 저편'], '사연-뿌리-08': [0, '개울가 집은'], '사연-뿌리-09': [0, '"자네 얼굴에'], '사연-뿌리-11': [0, '"밥은 먹더냐'], '사연-뿌리-12': [0, '사다리를'], '사연-뿌리-13': [0, '내일이'], '사연-뿌리-14': [0, '불을 지폈다'], '사연-뿌리-17': [0, '"펴겠네."'], '사연-뿌리-19': [0, '톡, 하고'],
   '사연-소문-04': [0, '그는 자갈밭에'], '사연-소문-05': [0, '방문 밖에'], '사연-소문-07': [0, '주모가 시렁에서'], '사연-소문-09': [0, '할멈이 솥뚜껑을'], '사연-소문-10': [0, '"문이 벌컥'], '사연-소문-11': [0, '들어가 보았다'], '사연-소문-12': [0, '우리는 담장'], '사연-소문-13': [0, '옥은 아문'], '사연-소문-14': [0, '두견이 끌려'], '사연-소문-15': [0, '밤에 그가'], '사연-소문-16': [0, '딱. 숟가락이'], '사연-소문-20': [0, '글자가 없었다'],
   '세력-부상-04': [0, '앞서 걷던 엄 접장이'], '세력-부상-08': [0, '엄 접장이 물미장을 들어'], '세력-부상-09': [0, '등 뒤에서 문이 열렸다'],
   '일반-길-19': [0, '한밤중에 누렁이가'], '일행-누렁이-01': [0, '누렁이가 입에 무언가를'], '일행-누렁이-03': [1, '사냥꾼이 활을 들며'], '일행-누렁이-05': [0, '누렁이 입가에'], '일행-누렁이-06': [0, '누렁이가 내 바짓가랑이를'],
@@ -741,7 +1097,7 @@ const EV_IMG_AT = {
   '신분-양반-00': [0, '사랑채 뒤편 아궁이 앞에'], '신분-양반-13': [1, ''], '신분-양반-19': [0, '고을 관아 옥에'],
   '일반-길-51': [0, '짚을 헤치고'], '일행-돌쇠-01': [0, '주모가 행주로'], '일행-돌쇠-02': [0, '돌쇠가 내 뒤에서'], '일행-돌쇠-03': [1, '늙은 대장장이가 낫'], '일행-돌쇠-05': [1, '도리깨가 하늘로'], '일행-돌쇠-06': [1, '마을 가운데 집에서'], '일행-돌쇠-07': [0, '덩치가 내 멱살로'], '일행-돌쇠-08': [0, '그때 돌쇠가 국밥'], '일행-돌쇠-09': [1, '마을 끝 빈 외양간'], '일행-돌쇠-10': [0, '"괜찮습니다요. 조금만'], '일행-돌쇠-11': [1, '권 도령이 갑자기'], '일행-돌쇠-12': [1, '곰보 사내가 오랏줄'], '일행-돌쇠-13': [1, '"쇠메? 망치 쇠메?"'], '일행-돌쇠-14': [1, '사내의 망치가'], '일행-돌쇠-15': [1, '"이름도 바뀌었으니'],
   '일행-황노인-01': [0, '고갯마루를 넘어'], '일행-황노인-02': [1, '숙향이 갈대밭에서'], '일행-황노인-04': [0, '아낙 하나가 물바가지를'], '일행-황노인-05': [0, '주인이 손을 비볐다'], '일행-황노인-06': [0, '그 집 사랑방은'], '일행-황노인-07': [1, '소금장수들은 지팡이'], '일행-황노인-09': [1, '노인이 고른 이야기는'], '일행-황노인-10': [1, '노인이 부채를 펴고'], '일행-황노인-12': [0, '노인을 원두막에'], '일행-황노인-13': [0, '노인의 손이 떨렸다'], '일행-황노인-14': [1, '오복이 사람들을'], '일행-황노인-15': [0, '어느 저녁 주막'],
-  '일행-이쁜이-01': [1, '고갯마루에서 이쁜이가'], '일행-이쁜이-02': [1, '장터 짚신 장수 할멈이'], '일행-이쁜이-03': [1, '"엄마가 그랬어요'], '일행-이쁜이-04': [1, '이쁜이가 내 다리를'], '일행-이쁜이-05': [0, '그날 밤 주막 마당에서'], '일행-이쁜이-07': [0, '"떠돌이 계집애가'], '일행-이쁜이-08': [0, '"아저씨, 손'], '일행-이쁜이-09': [1, '마을 사람이'], '일행-이쁜이-10': [1, '밤이 깊었다'], '일행-이쁜이-11': [0, '이쁜이가 입을'], '일행-이쁜이-12': [1, '그날 저녁 마님이'], '일행-이쁜이-13': [0, '어느 고을 주막에서'], '일행-이쁜이-14': [1, '엿새째 아침'], '일행-이쁜이-15': [1, '"아저씨, 나 여덟 해'], '일행-이쁜이-16': [0, '이쁜이였다'], '일행-이쁜이-17': [0, '열네 살 이쁜이 글씨'], '일행-이쁜이-18': [1, '초례청에서'], '일행-이쁜이-19': [0, '"아버지!"'], '일행-이쁜이-20': [0, '사내아이였다'], '일행-이쁜이-21': [1, '해 질 녘'],
+  '일행-이쁜이-01': [1, '고개 밑에서 이쁜이가'], '일행-이쁜이-02': [1, '장터 짚신 장수 할멈이'], '일행-이쁜이-03': [1, '"엄마가 그랬어요'], '일행-이쁜이-04': [1, '이쁜이가 내 다리를'], '일행-이쁜이-05': [0, '그날 밤 주막 마당에서'], '일행-이쁜이-07': [0, '"떠돌이 계집애가'], '일행-이쁜이-08': [0, '"아저씨, 손'], '일행-이쁜이-09': [1, '마을 사람이'], '일행-이쁜이-10': [1, '밤이 깊었다'], '일행-이쁜이-11': [0, '이쁜이가 입을'], '일행-이쁜이-12': [1, '그날 저녁 마님이'], '일행-이쁜이-13': [0, '어느 고을 주막에서'], '일행-이쁜이-14': [1, '엿새째 아침'], '일행-이쁜이-15': [1, '"아저씨, 나 여태'], '일행-이쁜이-16': [0, '이쁜이였다'], '일행-이쁜이-17': [0, '이쁜이 글씨'], '일행-이쁜이-18': [1, '초례청에서'], '일행-이쁜이-19': [0, '"아버지!"'], '일행-이쁜이-20': [0, '사내아이였다'], '일행-이쁜이-21': [1, '해 질 녘'],
   '일행-묵재-01': [0, '묵재는 종이 대신'], '일행-묵재-02': [1, '밤이 깊어'], '일행-묵재-03': [0, '가게 주인 얼굴이'], '일행-묵재-04': [0, '묵재가 사랑방 벽을'], '일행-묵재-05': [0, '묵재가 편지를 접었다'], '일행-묵재-06': [0, '묵재가 정신없이'], '일행-묵재-07': [1, '묵재 그림에는'], '일행-묵재-09': [0, '새벽에 노고단'], '일행-묵재-10': [1, '저녁에'], '일행-묵재-11': [0, '골짜기 위 암자에서'], '일행-묵재-12': [0, '그런데 사당 앞에서'], '일행-묵재-14': [0, '저 멀리 눈발'], '일행-묵재-15': [0, '묵재 머리에도'],
   '일행-뚝보-02': [1, '결국 뚝보는'], '일행-뚝보-03': [0, '"이놈의 나귀가'], '일행-뚝보-04': [0, '뚝보는 다리 들머리'], '일행-뚝보-05': [1, '그때 뚝보가'], '일행-뚝보-06': [1, '늑대 한 마리가'], '일행-뚝보-07': [1, '밤새 눈이'], '일행-뚝보-09': [1, '고을 편자장이는'], '일행-뚝보-10': [0, '뚝보가 가벼워진'], '일행-뚝보-11': [0, '뚝보는 귀를'], '일행-뚝보-12': [1, '뚝보가 다리'], '일행-뚝보-14': [1, '뚝보가 앞서'],
   '일행-누렁이-11': [0, '그런데 그날 밤'], '일행-누렁이-12': [0, '누렁이는 산비탈'], '일행-누렁이-13': [1, '앞서간 개들은'], '일행-누렁이-14': [1, ''], '일행-누렁이-15': [0, '고갯마루에서 누렁이가'],
@@ -755,20 +1111,34 @@ const EV_IMG_AT = {
   '세력-화적-20': [0, '"막둥이가'], '세력-화적-21': [0, '아비는'], '세력-화적-22': [0, '두목이 나무꾼'],
   '세력-화적-23': [0, '그날 밤'], '세력-부상-15': [0, '"왔더니'], '세력-부상-16': [0, '오후에'],
   '세력-부상-18': [0, '장날 아침'], '세력-부상-19': [0, '봉수는'], '세력-부상-20': [0, '갈림길에서'],
-  '세력-부상-21': [0, '봉수가 짐을'], '세력-부상-22': [0, '문이 열렸다'], '세력-부상-23': [0, '"보았나."']
+  '세력-부상-21': [0, '봉수가 짐을'], '세력-부상-22': [0, '문이 열렸다'], '세력-부상-23': [0, '"보았나."'],
+  '숨은-01': [0, '집집마다 한 장씩'], '숨은-02': [0, '소리가 하나가 아니었다'], '숨은-03': [1, '열서넛쯤 된'], '숨은-04': [0, '마을 어귀에 사람들이'], '숨은-05': [0, '밭 가운데 노인이'], '숨은-07': [0, '머리가 하얀 선비'], '숨은-08': [1, '문밖에서 부스럭'], '숨은-09': [0, '고갯마루에 돌무더기'], '숨은-10': [0, '노리개 끈'],
+  '숨은-13': [0, '벽 하나가 온통'], '숨은-14': [0, '어귀의 노인이'], '숨은-15': [0, '문을 여니 아무도'], '숨은-16': [1, '반쯤 갔을 때'], '숨은-17': [0, '한 노파가 손을'], '숨은-18': [0, '"어머니."'], '숨은-19': [1, '상이 이미'], '숨은-20': [0, '"자나?"'],
+  '일반-재회-02': [0, '여인 하나가'], '일반-재회-04': [0, '할멈은 물을 바가지에'], '일반-재회-05': [0, '젊은이가 품에서'], '일반-재회-09': [0, '주인은 나를 안방에'], '일반-재회-10': [0, '상 끝에 앉은'], '일반-재회-13': [0, '칠득이가 나를 보더니'], '일반-재회-14': [0, '바람이 불어'], '일반-재회-15': [0, '사내가 보자기를'], '일반-재회-18': [0, '망치 소리가 뚝'],
+  '일행-사이-02': [1, '그때 노인이'], '일행-사이-04': [1, ''], '일행-사이-06': [1, ''], '일행-사이-08': [1, ''], '일행-사이-10': [1, ''],
+  '일행-사이-12': [1, ''], '일행-사이-14': [0, '이쁜이는 가만히'], '일행-사이-16': [1, ''], '일행-사이-20': [1, ''], '일행-사이-24': [1, '빛이 사라지기'],
+  '일행-사이-25': [0, '누렁이의 등털이'], '일행-사이-26': [1, '누렁이가 끙'], '일행-사이-28': [1, ''], '일행-사이-29': [0, '세 번째 앞지르기'], '일행-사이-30': [1, '동쪽 벽에']
 };
+// 본문 사이에 그림이 들어갈 자리 [장면, 문단]. 없으면 null이고 그림은 맨 위에 놓인다
+function artAt(id) {
+  const at = EV_IMG_AT[id];
+  if (at) { const i = EV[id].scenes[at[0]].body.findIndex(b => b.text.startsWith(at[1])); return i < 0 ? null : at; } // 글이 바뀌어 자리를 못 찾으면 맨 위로
+  const f = !EV_IMG[id] && FIT[id];
+  return f && f.at && f.at < EV[id].scenes[0].body.length ? [0, f.at] : null;
+}
 function bodyHtml(id, sc, texts, ty) {
-  const at = EV_IMG_AT[id], ci = at && at[0] === sc && catImg(id);
-  const k = ci ? texts.findIndex(x => x.startsWith(at[1])) : -1;
+  const at = artAt(id), ci = at && at[0] === sc && catImg(id);
+  const k = !ci ? -1 : typeof at[1] === 'number' ? at[1] : texts.findIndex(x => x.startsWith(at[1]));
   return texts.map((x, i) => (i === k ? `<img class="art mid${ty}${lateCls(ci)}" src="${ci}" alt="" decoding="sync">` : '') + talkLines(x).map(t => `<p class="${ty}">${gl(t)}</p>`).join('')).join('');
 }
 // 대표 그림: 전용 삽화가 없는 일반·지역 이벤트가 돌려 쓴다. 갈래마다·도마다 10장(img/<이름>_c.jpg, 이름2_c … 이름10_c)
-const GROUP_ART = { '일반-길': 'cat_gil', '일반-인연': 'cat_inyeon', '일반-기연': 'cat_giyeon', '지역-한양': 'reg_hanyang', '지역-경기': 'reg_gyeonggi', '지역-충청': 'reg_chungcheong', '지역-전라': 'reg_jeolla', '지역-경상': 'reg_gyeongsang', '지역-강원': 'reg_gangwon', '지역-황해': 'reg_hwanghae', '지역-평안': 'reg_pyeongan', '지역-함경': 'reg_hamgyeong', '지역-제주': 'reg_jeju' };
+const GROUP_ART = { '일반-길': 'cat_gil', '일반-인연': 'cat_inyeon', '일반-기연': 'cat_giyeon', '일반-재회': 'cat_inyeon', '지역-한양': 'reg_hanyang', '지역-경기': 'reg_gyeonggi', '지역-충청': 'reg_chungcheong', '지역-전라': 'reg_jeolla', '지역-경상': 'reg_gyeongsang', '지역-강원': 'reg_gangwon', '지역-황해': 'reg_hwanghae', '지역-평안': 'reg_pyeongan', '지역-함경': 'reg_hamgyeong', '지역-제주': 'reg_jeju' };
 // 이벤트 번호 순서로 몇 번째 그림을 쓸지(0~9). 내용에 맞춰 tools/pick_art.py 가 쓴다. 자리가 없거나 '-'면 번호로 돌아가며 고른다
 const ART_PICK = {
   '일반-길': '0317124042219440027305332099434916592584961730179205356',
   '일반-인연': '123601594788139915408661166236458299036004758205408277875455557744622296',
   '일반-기연': '132352120154775246645876591933',
+  '일반-재회': '335109760809119086',
   '지역-한양': '22645070550942587185853989-8795172-29336051-971161257269887901182575940053986488890221460029168811501107905215742041380980147053198686650598213262229222812',
   '지역-경기': '72784884432532071781707817017616110072526068636787015626920396791370591656666288812712605761079690--5620921278426731248755621560363212407162371780126271',
   '지역-충청': '333441159126933783755661381604663585707608500978936563671586571257050641899066164663653501372201936-444449873897675400381263035777506961960740097496054',
@@ -780,20 +1150,54 @@ const ART_PICK = {
   '지역-함경': '7664384559609965916557144512536456438119653636536996558359451133313569501138936969113567346699331---216823379811399995364269181141636471598991317319869',
   '지역-제주': '703332361542128521124285767053112868882143342777796818141424624488811155496285442468121418428334827723253122137835449254432320822423156927687371692873'
 };
+// 다시 그려 파일 이름이 바뀐 대표 그림
+const ART_NEW = {
+  cat_gil: 'cat_gilb', cat_gil5: 'cat_gil5b', cat_gil7: 'cat_gil7b', cat_inyeon: 'cat_inyeonb', cat_inyeon2: 'cat_inyeon2b',
+  cat_inyeon6: 'cat_inyeon6b', cat_inyeon7: 'cat_inyeon7b', cat_inyeon9: 'cat_inyeon9b', reg_chungcheong8: 'reg_chungcheong8b',
+  reg_gangwon2: 'reg_gangwon2b', reg_gangwon3: 'reg_gangwon3b', reg_gangwon6: 'reg_gangwon6b', reg_gyeonggi: 'reg_gyeonggib',
+  reg_gyeongsang5: 'reg_gyeongsang5b', reg_gyeongsang6: 'reg_gyeongsang6b', reg_gyeongsang7: 'reg_gyeongsang7b',
+  reg_hamgyeong2: 'reg_hamgyeong2b', reg_hamgyeong3: 'reg_hamgyeong3b', reg_hamgyeong7: 'reg_hamgyeong7b',
+  reg_hanyang2: 'reg_hanyang2b', reg_hanyang3: 'reg_hanyang3b', reg_hwanghae: 'reg_hwanghaeb', reg_hwanghae10: 'reg_hwanghae10b',
+  reg_hwanghae2: 'reg_hwanghae2b', reg_hwanghae5: 'reg_hwanghae5b', reg_jeju3: 'reg_jeju3b', reg_jeolla: 'reg_jeollab',
+  reg_jeolla3: 'reg_jeolla3b', reg_jeolla4: 'reg_jeolla4b', reg_jeolla8: 'reg_jeolla8b', reg_pyeongan: 'reg_pyeonganb',
+  reg_pyeongan2: 'reg_pyeongan2b', reg_pyeongan3: 'reg_pyeongan3b',
+};
+// 대표 그림 하나하나 맞추기: 이야기를 읽고 고른 것이라 ART_PICK(낱말로 고른 것)보다 먼저 본다. 고칠 때는 여기를 손으로 고친다.
+// '번호=그림@문단': 그림은 ART_SET 글자 + 몇 번째(0~9)라 다른 도의 그림도 쓴다. @n이면 맨 위 대신 첫 장면의 n번째 문단 앞(0부터)에 놓는다
+const ART_SET = { h: 'reg_hanyang', g: 'reg_gyeonggi', c: 'reg_chungcheong', l: 'reg_jeolla', s: 'reg_gyeongsang', w: 'reg_gangwon', y: 'reg_hwanghae', p: 'reg_pyeongan', m: 'reg_hamgyeong', j: 'reg_jeju', R: 'cat_gil', I: 'cat_inyeon', K: 'cat_giyeon' };
+const ART_FIT = {
+  '지역-한양': '1=h2@1 4=h4@1 5=R4 6=R4 7=h7@1 8=R3 9=h5@1 11=h0@1 13=g9@1 14=K1 15=y8 16=h8 19=h0 20=c3@1 21=h8@1 22=h6 23=h3@3 25=h9 26=h9@2 28=K7 29=h7@3 30=R9 31=K7 32=R6 33=c7 34=I8 36=h5 40=h6@1 41=K5 42=R2 43=h1@1 45=g4 46=K1@1 47=h0@1 48=h9 49=y8 50=h0 51=h5 52=h5@1 53=h5 54=R8 55=R2 57=h7 58=h0 59=h1 60=R3 61=c7 62=R2 63=h1@1 64=R3 65=l3 66=h5@1 67=R2 68=R8 69=R2 70=h9 71=h0@1 73=R8 74=h7 75=R0 76=h3 77=h5 79=l8@1 80=g0 81=h0 82=s4@1 83=h5 84=h3 85=w6@1 86=I3@1 87=g0@1 88=l5@1 89=h0@1 90=R3 91=I4@1 92=I2@1 93=l1 94=h6@1 95=h8@1 96=R2 97=j1 98=h3 99=h5@1 100=I1@3 101=g1 102=h1@1 105=h0 106=s5 107=I4 108=h5 109=g1 110=h6 113=K5 114=R0 115=h4@1 116=I8@1 118=y8@1 120=h3 121=I2 122=h5 123=h5 124=h2 126=h7 127=l6@1 128=K4 129=h0 130=R3 131=h2 132=h6@1 133=l8 135=h1 136=h5@1 137=h9 138=h5@1 139=h3 140=h2 142=h6@1 143=I8@5 144=h5 145=R3 146=h5 147=h9 149=h3 150=h2@1 151=s5 152=I4@1 153=h6 154=h5 155=j1@1 156=h0 157=h3 158=h9 159=I8@1 160=h7 161=s0@1 162=I8 163=h4 164=h0 166=h9 167=h8 168=h3 169=p8 170=h6 171=I9 172=l5@3 173=R6@3 174=h5 175=h9 176=h0 177=y9 178=h5@1 179=R2 180=h5 181=I8@1 182=h3 183=p1 184=p6 185=h1@1 186=h5@2 187=h6 188=h5 189=h5@1 190=R8 191=h9 192=I8 193=h1 194=h9 195=h7 196=h5@3 197=h6@1 198=h5@1 199=h5@1 200=R8 201=h3 202=p5@2 203=h1 204=h9@1 205=h7@1',
+  '지역-경기': '2=R4 4=g7@1 5=g7 6=g8@1 8=g4@1 9=g4@1 10=g3@1 11=c5 12=c7 13=s5 14=R2 15=c1@1 16=h3 17=K4@1 18=R6@1 19=l1@1 20=R4 21=R4 22=g0 23=g1 24=I8 25=g1@1 28=K7 29=R4 30=K8@1 31=R6 32=w4 33=R0 34=j1 35=c1@1 36=g0@1 38=c5 39=y0@1 40=c2 41=c2 42=l9 43=g6@1 44=R2 45=R0 46=s5 47=w4 48=l8 49=K2 50=l9 52=R0 53=g0 54=K4@1 55=I4@1 56=w4 57=c7 58=R0 59=g0@1 60=h1@1 61=w9@1 62=K7 63=y2@1 64=R0 66=g1 68=c1 70=R7 71=w4 72=p3 73=s2 74=R2 75=w8 76=y7@1 77=R7 78=g5 79=l1@1 80=c8@1 81=I3@1 82=I8@1 83=m9@1 84=w5@1 85=R2 86=c2 87=w4 90=R0 91=y5@1 92=R0 93=g0@1 94=I9@1 95=g9@1 96=p3 97=h5 98=g0@1 101=R0 102=w2@1 103=c2@1 104=c1 105=g5@1 106=y3@1 107=h8 108=R2@1 109=I8 110=h5 111=I8 112=y2 113=K4@1 114=s5 115=h7 116=g1@1 117=R2 118=g7@1 119=y5 120=w1 121=g5@1 122=R2 123=w2 124=g3 125=R0 126=g5@2 127=K1 128=h4 129=I0 130=K4 131=s5@1 132=g3@1 133=g1@1 134=g2@1 135=R6@1 136=R7 137=K7@1 138=c5 139=w4 140=R0 141=h7 142=g3@2 143=R0 144=g2@1 145=R6@1 146=g9@1 147=K7@1 148=c5 149=w9 150=h6 151=h5 152=y5@1 153=R4@1 154=I8@1 156=l9 158=c2@3 159=I2@1 161=l1 162=K4 163=g1 164=w4 165=w7 166=K5 167=R7 169=w1 170=w0 171=R2 172=g4@1 173=g9 174=l1@1 175=g1 176=R6 177=K4 178=I1@1 179=R0 181=I6 182=w9@3 183=I9 184=R4 185=R6@2 186=s4@2 187=K8@1 188=I1 189=g5@3 190=h5 191=s9 192=l9 193=I9 194=R4 195=g7 196=s4@4 198=I1 199=s1@5 200=h5 201=s9 202=y2',
+  '지역-충청': '1=c3@1 3=c3@1 4=y1@1 5=l8 6=c1@1 8=c5@1 9=c5@1 10=c1@3 11=K4@1 12=c6@1 13=c9@1 14=R2 15=c0 16=c7@1 17=K5@1 18=c1 19=s7 20=c5@1 21=R6 22=s5 23=R2 24=l1 25=y8@1 26=I3@2 27=c1@1 28=g1 29=h1@1 30=l4 31=l5@1 32=w2 33=R0 34=y9 35=I3@1 36=c5@1 37=l9 38=c0@2 39=c5 40=g1 41=K1@1 42=I7@1 43=g1 44=c5 45=c5 46=I8 47=l8 48=l9 49=R8@1 50=R0 51=R1 52=c5@1 53=l9 54=h6 55=I6@1 56=R1 57=c1@1 58=c5@1 59=R0 60=K7 61=g1@1 62=l9 64=c2@1 65=R6 67=l9 69=g1 70=c9 71=R2 72=c1@1 73=c7 74=c9@2 75=R9 76=R6 77=I6@1 78=w4 79=c1@1 80=g2@1 81=c4@1 82=w4 83=s5 84=y2@1 85=w7@1 86=I4@1 87=g1 89=K1@1 90=c1@1 91=s7@1 92=y1 95=c5 96=I8 97=h7 98=y2@1 99=R0 101=y0@1 102=R0 103=y7 105=s1@1 106=R0 107=c8@1 108=K1 109=w5 110=K5 111=R3 112=l2@1 113=s6@2 114=I6 115=c1 116=R2 117=y9 118=R1 119=I6 120=c2@1 121=l9 122=c2@1 123=c5 124=R0 125=c3@1 126=c9 127=c1 128=s5 129=s3 130=g4@1 131=I0 132=R0 133=g1 134=R8 135=I6 136=R0 137=R2 138=R2 139=c0@1 140=R2 141=I0 142=K7 143=g1 144=c5 145=R0 146=R9@1 147=R2 148=w4 149=c0@1 150=h5 152=h5@1 153=c4 154=c4@1 156=g8 157=I5 158=c2 159=s3@1 160=c1 161=I9 162=c1@1 163=w4 164=R2 165=g3 166=c5 167=h1 168=R0@3 169=s0 170=c2 171=c2 172=K4 173=p6 174=I9 176=p9 177=l1 178=s1 179=R0 180=R2 181=w7 182=c5 183=c7 184=c2@1 185=c4 187=I8 188=K7 189=c5@1 190=c4 191=y2 192=R0 193=R5@1 194=c2@1 195=c4 197=I8 198=s7 199=c5 200=c4@1 201=y2',
+  '지역-전라': '1=l0@1 2=p3@1 4=c9@1 5=y2 6=l4@1 8=l5@1 10=l6@1 11=l1 12=l8 13=l2@1 14=l9@1 15=l9 16=c9@1 17=R7@1 18=l0@1 19=w6@1 20=y1@1 21=l4 22=w2 23=g4 24=l4 25=g1 26=R0 28=y0@1 30=g4 32=l2@1 33=l7@1 35=I0 37=l9 38=c1 39=c2 40=l8 41=K1@1 42=R0 43=l9 44=R2 45=l4@1 46=c2 47=l8@1 48=R3 49=l8@1 50=h1@2 51=g1 52=w4 53=R2 54=I7@1 55=l9 56=K7@1 57=K7@1 58=R2 59=R0 61=R0 62=R6 63=R7@1 64=c1 65=g1 66=y7 67=l8 69=c7@1 71=y3@1 73=I8 74=l7@2 75=R7 76=I6@1 77=g1 78=h5@1 79=R7 81=R0 82=l4 85=c1 86=w4 87=c2 88=R3@1 89=K4@1 90=R0 91=c2 92=c2 93=I9@1 94=K4@1 95=c7@1 96=I1@1 97=R7 98=I1@1 99=R3@1 100=l4@1 101=m9 102=g1 103=c4 104=l4@1 105=R3 107=R0 108=w4 111=l4 113=l4@1 114=g1 115=R6@1 117=l2@1 118=R2 119=I1 120=l1@1 121=R2 122=l8@1 123=l6@1 124=R7 125=l1@1 126=l4 127=I8@1 128=c1 129=I6 130=l8 131=l4@2 132=h1@1 133=l9 134=R0 135=R2 136=c2 137=R0 138=l4@1 139=I6 140=g1 142=l8 143=R7@1 144=l4 145=R2 146=c2 147=R6 149=I8 150=l3@3 151=l4 152=R0 153=c7 154=K6 155=l4 156=I9 157=l7@1 158=l4 159=I8 160=R2 161=l4@3 162=c0 163=y0@1 164=R2 165=l8@1 166=R2@1 167=R6 168=c8@2 169=p1@1 170=I8@1 171=c2 172=w7@1 173=K4@1 174=l9@1 175=l4 176=y3 177=K4 178=I5@1 179=y7 180=l4 181=K7@1 182=h6 183=y1 184=c1 185=l2 186=p5@1 187=I7 188=R0 189=R0 190=I5@2 191=l8 192=h6 193=y1@5 194=c1@1 195=l2 196=p5 197=R6@1 198=R0 199=R0@1 200=I5@2 201=l8@5',
+  '지역-경상': '1=y1 2=R4 3=R3@3 4=s3@1 6=s2@1 7=s2@1 8=s4@1 9=K8@1 10=I9@1 11=c2 12=s6@1 13=K2 14=s5@1 15=c1 16=s8@1 17=K0 18=I8@1 19=l8 20=s7@1 21=I5 22=s9 23=I5 24=R6 25=g7@1 26=K4@1 27=s6@1 28=h9@1 29=s9@1 30=R4 31=R6@2 32=s1 33=p3@1 34=c1 35=I1@1 36=l9 37=l8 38=y1@1 39=g6@1 40=R0 41=R8 42=c6@1 43=l8 44=c1 45=R3 46=l8 47=R1 48=y2@1 49=R4@1 50=I5@1 51=K7@1 53=I6@1 54=h7 55=s0@1 56=c7@1 57=l5 58=R2 59=w4 60=I5@1 61=R9 62=R6 63=I8 64=s1 65=K5 66=R0 67=y1 68=l8 69=R6@1 70=c8 71=y7 72=I3@1 73=l3 74=I7 75=R1 76=s1 77=m1 78=p6 79=c1 80=I5 81=w4 82=c2 83=m1@1 84=g2@1 85=R1@1 86=g4@1 87=s1 88=h5@1 89=R2 91=R5@1 92=K5 93=R1 94=y7 95=l2@1 96=c1 97=R1 98=I1@1 99=w4 101=l8 102=K0 103=s0@1 104=p5 105=w3 106=w3 107=l8 108=R2 109=l1@1 110=l3@2 111=c7@1 112=c7 113=I6@1 114=h9@1 115=K4 116=K5 117=c4 118=I8 119=K5@2 120=l8 121=R2@1 122=y6@1 123=K1@1 124=y7 125=I5@1 126=c1 127=I2@1 128=l7@1 129=s7@1 130=R5@1 132=y1 133=K4@1 134=c8@1 135=R2@1 136=l4 137=l8 138=h5 139=h5@1 140=K7@1 141=h5@1 142=y1@1 143=p1@4 144=c8@1 145=R2@1 146=s1 147=l8 148=h5 149=y2@1 150=K7 151=c4 152=I6 153=c8@1 154=s1 155=s4 156=R1 157=s0 158=R6@1 159=K6 160=y6 161=K0 162=s7 163=K4 164=I1@1 165=c2 166=c2@1 167=p2 168=K4@1 169=p3 170=K5@2 171=R0 172=c1 173=s8@1 174=I8@1 175=l8@1 176=s4 177=I8 178=s5@2 179=l8 180=I1@3 181=h5 182=K7@3 183=h1 184=h7@1 185=s7 186=s6@1 187=I5 188=I6 189=R2@2 190=l1 191=c7@1 192=p1 193=I8@1 194=R7@5 195=s7@1 197=s1 198=I6@1 199=R2 200=l1@4 201=l9 202=p1',
+  '지역-강원': '1=w4@1 2=w4@1 5=w9@1 6=w6@1 7=K1@1 8=w8@1 9=w8@1 11=K6 12=p3 13=K0 14=w5@1 15=I8@1 16=w7@1 17=w0@1 18=w0 19=w1@1 20=w3@1 21=w9 22=R2 23=w3 24=R1 25=w2@1 26=p3@1 27=p5@1 28=p9@1 29=w0@1 30=R3 31=c1@1 32=w9@2 33=w3@1 34=c2 35=w1 36=R2 37=w1 38=g7@1 39=w1 40=R2 41=w3@1 42=R8 43=I5@1 44=c1 45=w1 46=R2 47=R4@1 48=l9 49=K6@1 51=c9 53=w9@1 54=R4 55=w1 56=c1@1 57=w0@1 58=c6@1 59=I8@2 60=w2@1 61=w4 62=R6 63=w0 64=y2 65=K5@1 66=I9@1 67=w9 68=w1 69=w1 70=l0@1 71=R1 72=p3 73=R6@1 74=R0 75=w0@1 76=w5 77=K5 78=I8@1 79=I2@1 80=I8@3 81=R1 82=K5@1 83=p7@1 84=w1@1 85=I1@1 86=K5@1 87=c9 88=w1@1 89=w9@1 91=R0 93=w5@1 94=w3@1 95=c6 96=w7@1 97=w0@1 98=I0@1 99=w7@1 101=w3 102=I8@1 104=p3 105=p7@1 106=p5 107=w7@1 108=K5@1 109=I8@2 110=w5@1 111=I9@1 112=I0@1 113=R1 114=l9 115=w4@1 116=w4 117=R2@1 118=R6@1 120=R0 121=y7 122=I6 123=I6@1 124=w5 125=g9@1 126=c6 127=w9 128=w5 129=w2@1 130=R2@2 131=w4 132=w5 133=w1 134=p3 135=I5 136=m9@1 137=c6@1 138=w0 139=w1@1 140=l9 141=R2 142=w5 143=w5@1 144=p3 145=h5 147=R2 148=R0 149=R2 150=h5 151=K0@1 152=w3 153=w3@2 154=p3 155=w3@1 156=K0 157=l1 158=m2 159=p3 160=R1 161=c7@1 162=w5 163=R1 164=g4 165=I5 166=K6@2 167=c2 168=s4 169=p3 170=w3 171=l8 172=R2 173=K5 174=K7 175=p3 176=w0 177=s4 178=w3 179=w5 180=w3@1 181=K6 182=R6@1 183=R3 184=I1@3 185=w4@1 186=w9@1 187=c1@2 188=w2@3 189=l9@2 190=l9 191=I6 192=R6 193=w8@1 194=I1@2 195=w4@5 196=w9 197=c1@1 198=w2@5 199=l9@5 200=l9@1 201=I6',
+  '지역-황해': '1=y0@1 3=y0@1 4=y3@1 6=y1@1 7=y1 8=I5 10=y7@1 11=y5@1 12=I6@1 13=y4@1 14=y9@1 15=I9@1 16=y2@1 17=y7@1 18=s1 19=c4 20=y1@1 21=R8 22=I5 23=R2 24=K8 25=y9@1 26=y2@1 27=l0@1 28=R2 29=g7@1 30=y4@1 31=I8 32=I5@1 33=R6@1 34=R3@1 35=s6@1 36=g7@1 37=y8@1 38=R8@1 39=g9@1 40=R8@1 41=g4@2 42=l9 43=K7@1 44=c7 45=R2 46=y6@1 47=y7@1 48=l4 49=c1 50=I1@1 51=R0 52=l2@1 53=l8 54=I5 55=l1 56=I8@2 57=h9@1 58=R8 59=w4 60=K5@1 61=l8 62=y2@1 63=I2@1 64=l1@1 65=y5@1 66=y9@1 67=I6@2 68=y2@2 69=l8 70=s1 71=I9 72=y1@1 73=R0 74=y2@1 75=l9 76=w9@1 77=s4 78=l8 79=I8@1 80=y2@1 81=K2 82=p8@2 83=K5@1 84=I6@2 85=l8 86=w9@1 87=K1 88=I8@1 89=w4@1 90=I7@1 91=l9 92=y7@1 93=K0 94=R0 95=R8@1 96=I5 97=w0 98=p8@1 99=w9 101=I5 102=h5 103=y4@1 105=I5 106=R0 107=l9 108=s1 109=h8 110=I8 111=y7@1 112=y8@1 113=y6@1 114=I8 115=I8@1 116=p7 117=l9 118=K0 119=w9@1 120=m1 121=g9@1 122=K1 123=y1@1 124=y7@1 125=w7@1 126=I1@1 127=p5@1 128=p7@1 129=I5 130=h1@3 131=I5 132=w5 133=p1@1 134=y4@1 135=R8@1 136=h5 137=y7@1 138=l9@1 139=R4 140=y9 141=s1 142=w5 143=I5 144=y4@1 145=y1@1 146=h5@1 147=y2@3 148=l9 149=R2@1 150=c9@1 151=y1@1 152=g9 153=I8@1 154=y1@1 155=h1 156=R2 157=y2 158=R2 159=K6 160=I5 161=c5 162=y1 163=y1 164=I8 165=w7 166=p9 167=K7 168=R8 169=K7@1 170=R1 171=y4 172=c1 173=p8 174=y1 175=K6 176=R0 177=l9@3 178=l1 179=y1 180=R0 181=K5@1 182=l9 183=c0 184=l9@2 185=s3@1 186=p7 187=l8 188=h5 189=w7 190=g7 191=R5 192=R2@5 193=R1@4 194=R0@1 195=s3 196=p7 197=l8@1 198=h5@1 199=w7@1 200=g7 201=R5@1',
+  '지역-평안': '1=p0@1 2=p0@1 3=p8 4=p5@3 5=p5@1 6=p8@1 7=R2 8=p3@1 10=p1@1 11=p8@1 12=p4@1 13=R3@1 14=p6@1 15=p0@1 16=p6@1 17=p1@1 18=g9 19=p8@1 20=p2@1 22=p6@1 23=g2 24=I7 25=p0@1 26=g9@1 27=p6@1 28=p3@1 29=w4 31=K7 32=p1@2 33=h5@1 34=R7 35=K0 36=R4@1 37=p1@1 38=p6 39=l8 40=l9 41=l8 42=p7@1 43=I8@1 44=p7@1 45=I8@1 46=p3@1 47=l8 48=c1 49=p9@1 50=p9@1 51=p6@1 52=c1 53=p5@1 54=y2 55=p8@1 56=I1@1 57=w5@1 58=w7@1 59=p0@1 60=p8@1 61=l8 62=R2@1 63=p5@1 64=I1@1 65=p9@1 66=R3 67=p8 68=l8 69=R3@1 70=R6 71=s4 72=p8 73=R6@1 74=w0@1 75=p1 76=m2@1 77=p7@1 78=g4@1 79=h9@1 80=l8 81=s4 82=y7@1 83=w4 84=p6@1 85=l1@1 86=R9 87=R4 88=y2@1 89=l4 90=l8 91=R6@1 92=R9@1 93=c7@1 94=R5@1 95=m1 96=R9 97=p1@1 98=y7@1 99=l9@1 101=h6@1 102=K7@1 103=l9 104=p5@1 105=I1 107=p1 108=p3@1 109=K5 110=p6@1 111=p1 112=p1@1 113=I8@1 114=l9 115=h5 116=l8 117=g9@1 118=p1 119=c7@1 120=R9 121=h1@1 122=R1@2 123=R6@1 124=I6@1 125=K0@1 126=h7@1 127=I8 128=c1@1 129=I8@1 130=h9 131=p4@1 132=R8@1 133=p7@1 134=R4@1 135=p3@1 136=R2@1 137=g3@1 138=R0 139=p7@1 140=p1@1 141=p6@1 142=R8 143=p8@5 144=R4@1 145=p3@1 146=R3@1 147=g3@1 148=R1 149=l9 150=l3@1 151=R2@1 152=y6 153=I8 154=p2 155=p1 156=p1@1 157=l8 158=R8 159=p4 160=w0 161=K6 162=R0 163=c6 164=R5 166=p7 167=K7 168=R1 169=p1@1 170=R7@1 171=R0 172=g9 173=K5 174=y1 175=R1 176=I6 177=s4 178=p4@1 179=I6@1 180=w4 181=R5 182=R2 183=K6 184=R5@1 185=l8 186=l9 187=w8 188=p5@1 189=R2@1 190=l9@3 191=w9 192=l9@1 193=K6@1 194=R5 195=l8@1 196=l9 197=w8@1 198=p4 199=R2 200=l9@1 201=p7',
+  '지역-함경': '1=m2@1 2=m6@1 3=m2@1 4=m4@1 5=m4 6=m8@1 7=m4@1 8=m5@1 9=m5@1 10=m9@2 11=R0 12=m0@1 13=h5@1 14=m1@1 15=p1 16=w5@1 17=p9@1 18=w9@1 19=m6@1 20=g9 21=y9 22=I4 23=m1 24=w9 25=I1@1 26=w9 27=h1@1 28=m2@1 29=p9@1 30=R4 31=m6@2 32=R2@1 33=g3 34=c1@1 35=w0@1 36=I8@1 37=p1 38=I5 39=m1@1 40=m9@1 41=m6@1 42=m6@1 43=m6 44=c6@1 45=m0 46=h1 47=R2@1 48=y9@1 49=K5@1 50=w2@1 51=m9@1 52=m6@1 53=l9 54=l8 55=m3@1 56=l9 57=R2@1 58=R3@1 59=g9@1 60=w0@1 61=m3@1 62=R6@1 63=w6@1 64=I5@2 65=K0 66=m1@1 67=w2@1 68=R6 69=m3@2 70=m5@1 71=R2 72=R3 73=I5@1 74=R2 75=m3@1 76=I3@1 77=I6 78=m3@1 79=R3@1 80=I8@2 81=l8 82=I6@1 83=R9 84=m1@1 85=l8 86=I7 87=R2@1 88=I4 89=m3@1 90=w0 91=c4 92=l9 93=l4 94=l8 95=m3@1 96=R3@1 97=l9 101=m2@1 102=R2 103=R0 104=p5@1 105=w8@1 106=c1 108=m7@1 109=w4 110=w2@1 111=l9 112=l8@1 113=m3@1 114=m9@1 115=p7@1 116=m3 117=m4 118=K1@1 119=y6@1 120=I8@3 121=m4@1 122=w0 123=K6 124=m9@1 125=w1 126=K0 127=c4 128=w3@1 129=R6@1 130=w5@1 131=l8 132=w9@1 133=l9 134=m9@1 135=K2@1 136=m3@1 137=w4 138=w7@1 139=h1@1 140=R6 141=l8 142=R3 143=l9 144=w0 145=K1 146=m3@4 147=p4@1 148=w0@1 149=h1@1 150=R4 151=p7@1 152=R6 153=m3@1 154=m1 155=w4 156=c7 157=m0 158=p1 159=m7 160=m8@1 161=K7 162=m9 163=p8 164=m3@2 165=c2@3 166=w2 167=s5@1 168=p9@1 169=w8 170=p7@1 171=p7@1 172=g9@3 173=s4@1 174=l9 175=m4 176=I8 177=g7 178=m3 179=g9 180=w2 181=w7 182=w4@1 183=p8@2 184=w0 185=m3 186=h5 187=I8 188=R0 189=h5 190=p9 191=g4@3 192=R7@4 193=p8@1 194=w0@1 195=m3@1 196=h5@1 197=m9@1 198=R0@1 199=h5 200=p9@1 201=g4@1',
+  '지역-제주': '1=j7@1 2=j0@1 3=j3@1 5=j3@1 6=j2@1 7=j7@1 8=j6@3 9=j1@1 10=j1 11=j4@1 12=j4@1 13=j4 14=j1 15=j9@1 16=j2@1 17=j2@1 18=j2 19=j4 20=j2@1 21=j5@1 22=j2@1 23=j2 24=j2@1 25=j7@1 26=j7@3 27=j9@1 28=j0@1 29=j2 30=j7@1 31=j2@1 32=j8 33=j2@1 34=j9 35=j2 36=j7 37=j4 38=j2 39=j2@1 40=j2@3 41=j7 42=j3@1 43=j3@1 44=j7@1 45=j0@1 47=j7@1 48=j2 49=j7@2 50=j9@1 51=j9 52=j1 53=j1@1 54=j1@1 55=j1@1 56=j4@1 57=j2 58=j4@1 59=j4 60=j7 61=j6@2 62=j2@1 63=j2 64=j9@1 65=j5@1 66=j8@1 67=j2 68=j9@1 69=j2 70=j2 71=j7@1 72=j5@1 73=j5@1 74=j9@1 75=j1 77=j1 78=j7 80=j7@1 82=j2@1 83=j1 84=j2@1 85=j2 87=j1@1 88=j2@1 89=j2@1 90=j2@3 91=j7 92=j7@1 93=j7@1 97=j1 98=j2@1 99=j2@1 100=j7@1 101=j7 102=j3@1 103=j4@1 104=j7 105=j4@1 106=j5@1 108=j9@1 109=j4 110=j3@1 111=j7@1 112=j8@1 113=j3@1 114=j5@1 115=j2 116=j7@1 117=j2@1 118=j7 119=j1 120=j4@1 121=j2@1 122=j3@1 123=j2@1 125=j7@1 126=j0@1 127=j2 128=j2@1 129=j7@1 130=j1 131=j7@2 132=j3@1 133=j1@1 134=j2@1 135=j6@1 136=j2@1 138=j7@1 139=j2@1 140=j2 141=j7@3 142=j0@1 143=j7@1 144=j2@1 145=j6@1 146=j2@1 148=j7@1 149=j7@1 150=j1@1 151=j8 152=j1@2 153=j7 154=j7@1 155=j7 156=j2@2 157=j8 158=j7 159=j2@3 160=j1 161=j6 162=j7 163=j2@3 164=j3 165=j8 166=j2@1 167=j7@1 169=j5 170=j2 171=j8 172=j4@1 173=j7 174=j2 175=j1 176=j8@1 177=j4 178=j2 180=j4 181=j5 182=j2@3 183=j0 184=j8 185=j3 186=j1 187=j2@3 188=j8@1 189=j3@1 190=j5 191=j7 192=j2@1 193=j2 194=j8@1 195=j3 196=j1@1 197=j2 198=j8@3 199=j3@1 200=j5',
+  '일반-길': '1=l8@1 2=R3@1 3=c1@1 4=l8 5=R1@1 6=l8 7=R2 8=l8 9=R4@1 11=R0 12=R9@1 15=l8 17=R3@1 21=h6@1 22=h6@1 23=R3@1 24=l8 25=R0 26=R8@1 27=h5@1 28=I9@1 29=R0@1 30=R3@1 31=s6@1 33=R1@1 34=R6@1 35=K7 36=w4 37=w2@1 38=R5@1 39=R8@1 40=h5@1 41=R0 42=I3 43=c1@1 44=R0 45=R3@1 46=l8 47=R1@1 48=R7@1 49=h5@1 50=l9',
+  '일반-인연': '1=p6 2=w4@1 3=l3@1 4=y6@1 6=I2 7=c1@1 8=R2 9=w8 10=I7 11=I8 12=R0 15=I9@1 16=R3 17=I1@1 18=I5@1 19=w4 20=l8@1 21=I8@1 22=c0@1 23=c0@1 25=l8 26=R1 27=g4@1 28=I2@1 30=c7@1 31=R2 32=p4 33=I8@1 34=I2@1 35=I9@1 36=R5@1 37=R3 38=R1@1 39=c2@1 40=R6@2 41=R3 42=I4@1 43=I7@3 44=p6@1 45=I8@1 46=s6@1 47=R3@1 48=I5@1 49=m2@1 50=R2@1 51=I8@1 52=I2@1 53=y1@1 54=l1@1 55=I8@1 56=I7@1 57=p4@1 58=I4@1 59=I5@2 60=c1@1 61=y1 62=y7@1 63=g3@1 64=I7@1 65=w0 66=I4@1 67=R6@1 68=I2@1 69=l9 70=c2 71=R6@1 72=I6@1',
+  '일반-기연': '1=K1@1 2=R7@1 3=K7@1 4=w4 5=K5@3 6=K2 7=K1@1 9=K7@1 10=K1 11=K5@1 13=K7@1 14=K7@1 15=c5@1 16=c1@1 17=c2@1 18=R3 19=K6@1 20=K4@1 21=K0 22=s4@1 23=K6 24=m9@1 25=K5 26=K9@1 27=K1@2 28=K0@1 29=l9 30=w4'
+};
+const FIT = {};
+for (const g in ART_FIT) for (const x of ART_FIT[g].split(' ')) { const m = /^(\d+)=(\w)(\d)(?:@(\d))?$/.exec(x); FIT[g + '-' + m[1].padStart(2, '0')] = { set: ART_SET[m[2]], k: +m[3], at: +(m[4] || 0) }; }
 function groupImg(id) {
-  const m = /^(.+)-(\d+)$/.exec(id), name = m && GROUP_ART[m[1]];
+  const m = /^(.+)-(\d+)$/.exec(id), fit = FIT[id], name = fit ? fit.set : m && GROUP_ART[m[1]];
   if (!name) return null;
-  const c = (ART_PICK[m[1]] || '')[m[2] - 1], k = c >= '0' ? +c : m[2] % 10;
-  return artFile(name + (k ? k + 1 : '') + '_c');
+  const c = (ART_PICK[m[1]] || '')[m[2] - 1], k = fit ? fit.k : c >= '0' ? +c : m[2] % 10;
+  const n = name + (k ? k + 1 : '');
+  return artFile((ART_NEW[n] || n) + '_c');
 }
 // 그 이벤트만의 삽화 (갈래·지역 대표 그림은 빼고)
-function ownImg(id) { return EV_IMG[id] ? artFile(EV_IMG[id]) : null; }
-function catImg(id) { return ownImg(id) || groupImg(id); }
+function ownImg(id, s = S) { const n = EV_IMG[id]; return n ? artFile(typeof n === 'function' ? n(s) : n) : null; }
+function catImg(id, s = S) { return ownImg(id, s) || groupImg(id); }
 
 // 계절: 입춘~곡우 봄, 입하~대서 여름, 입추~상강 가을, 입동~대한 겨울
+const SEASON_ART = ['season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4b_c.jpg'];
 function setSeason(on) {
   let el = $('season'); if (!el) { el = document.createElement('div'); el.id = 'season'; el.setAttribute('aria-hidden', 'true'); $('book').prepend(el); }
-  el.style.backgroundImage = on ? `linear-gradient(rgba(232,222,198,.76),rgba(232,222,198,.76)), url(img/season_${Math.floor((S.turn % 12) / 3) + 1}_c.jpg)` : '';
+  el.style.backgroundImage = on ? `linear-gradient(rgba(232,222,198,.76),rgba(232,222,198,.76)), url(img/${SEASON_ART[Math.floor((S.turn % 12) / 3)]})` : '';
 }
 // 표지: 세로 화면은 선택지 위까지 세로 그림, 넓은 화면은 화면 가득 가로 그림(*w_c). 글과 선택지는 그림 위에 놓인다(style.css 「표지」)
 const WIDE = '(min-aspect-ratio:7/10)';
@@ -812,9 +1216,9 @@ function setBg(url) { const b = $('book'); b.classList.toggle('bgart', !!url); i
 // 받은 그림은 art에 붙들어 둔다(놓으면 브라우저가 버리고 다시 받을 수 있다)
 const coverArt = n => `cover${n}${matchMedia(WIDE).matches ? 'w' : ''}_c.jpg`;
 // 화면 부품: 종이·붓·끈·매듭·아이콘·계절 바탕과 지금 표지
-const UI_ART = [coverArt(coverNo), 'mist_deep.webp', 'paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
+const UI_ART = [coverArt(coverNo), 'mist_deep.webp', 'paper.jpg', 'brush_thick_1.png', 'brush_thick_2.png', 'brush_thin_1.png', 'brush_thin_2.png', ...['rule', 'ink', 'seal'].flatMap(c => ['h1', 'h2', 'v', 'box', 'dab'].map(k => `bl_${k}_${c}${document.documentElement.classList.contains('dark') ? '_n' : ''}_1.webp`)), 'bl_chev_1.webp', 'cord.png', 'knot_big.png', 'cord_v.png', 'knot_small_v.png', 'mark_red.png', 'bleed_ink_1.png', 'bleed_red_1.png',
   'i_coin_c.png', 'i_food_c.png', 'i_fame_c.png', 'i_skill2_c.png', 'i_bag_c.png', 's_geul_c.png', 's_yebeop_c.png', 's_sem_c.png', 's_malsom_c.png', 's_nunchi_c.png', 's_momnol_c.png', 's_makil_c.png', 's_sonjae_c.png', 's_yakcho_c.png', 's_mul2_c.png', 's_gilnun_c.png', 's_sanyang2_c.png', 's_yori_c.png', 's_giyeon_c.png',
-  'hunger_c.png', 'seal_yangban.png', 'season_1_c.jpg', 'season_2_c.jpg', 'season_3_c.jpg', 'season_4_c.jpg', 'map_c.jpg', 'twoyears_c.jpg', 'mist.webp'];
+  'hunger_c.png', 'seal_yangban.png', ...SEASON_ART, 'map_c.jpg', 'twoyears_c.jpg', 'mist.webp'];
 const art = new Map(); // 주소 → Image
 let wish = [], fetching = 0;
 const ready = src => { const im = art.get(src); return !!im && im.complete && im.naturalWidth > 0; };
@@ -846,7 +1250,7 @@ const AHEAD = 2, AHEAD_STEPS = 80;
 function aheadStep({ s, t }) {
   if (s.over) { wantArt(endImg(s.over.id)); return []; }
   if (s.skillUp) return Object.keys(s.skills).map(k => { const n = copy(s); raiseSkill(n, k); return { s: n, t }; });
-  if (!s.ev) { startTurn(s); wantArt(catImg(s.ev.id)); return t + 1 < AHEAD ? [{ s, t: t + 1 }] : []; }
+  if (!s.ev) { startTurn(s); wantArt(catImg(s.ev.id, s)); return t + 1 < AHEAD ? [{ s, t: t + 1 }] : []; }
   if (s.ev.result) { proceed(s); return [{ s, t }]; }
   const open = choiceView(s, s.ev.id, s.ev.scene, s.ev.path).filter(c => c.enabled && !c.hidden);
   if (!open.length) { skipBlocked(s); return [{ s, t }]; }
@@ -854,8 +1258,9 @@ function aheadStep({ s, t }) {
 }
 // 가까운 턴부터 조금씩 나눠 본다(한꺼번에 하면 화면이 멈칫한다). 판이 바뀌면 하던 것은 버리고 새로 본다
 function lookAhead(from) {
+  if (!storiesIn) { plan++; if (from.ev && EV[from.ev.id]) wantArt(catImg(from.ev.id, from)); return; }
   const my = ++plan, near = [{ s: copy(from), t: 0 }], far = []; let n = 0;
-  wish = []; if (from.ev) wantArt(catImg(from.ev.id));
+  wish = []; if (from.ev) wantArt(catImg(from.ev.id, from));
   const step = () => {
     if (my !== plan || n++ >= AHEAD_STEPS) return;
     const x = near.shift() || far.shift(); if (!x) return;
@@ -868,6 +1273,341 @@ function lookAhead(from) {
 document.addEventListener('load', e => { if (e.target.classList && e.target.classList.contains('late')) e.target.classList.remove('late'); }, true);
 document.addEventListener('error', e => { if (e.target.classList && e.target.classList.contains('late')) e.target.classList.remove('late'); }, true);
 UI_ART.forEach(f => pull('img/' + f));
+// ── 화면 효과(화면_규칙 2-5): 붉은 길·먹물·계절 날림·초롱 켜기·반딧불·어두운 가장자리.
+// 모두 이야기 위에 덮는 막이라 글과 차례는 그대로다. 동작 줄이기를 켠 기기에서는 쓰지 않고, 붉은 길만 다 그어진 채로 보인다 ──
+const FXI = {}, fxRnd = (a, b) => a + Math.random() * (b - a), fxClamp = x => Math.max(0, Math.min(1, x));
+const fxEase = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, fxSmooth = (a, b, x) => { const t = fxClamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// 효과 그림은 첫 화면을 늦추지 않게 이야기를 다 받은 뒤에 받는다
+let inkPic = null, inkCv = null;
+function fxLoad() {
+  if (FXI.bits) return;
+  for (const [k, f] of [['bits', 'fx_bits_2.webp'], ['edge', 'fx_edge_2.webp'], ['on', 'fx_lamp_on_2.webp'], ['off', 'fx_lamp_off_2.webp'], ['night', 'fx_night_2.jpg']]) { FXI[k] = new Image(); FXI[k].src = 'img/' + f; }
+  fetch('img/fx_ink_1.jpg').then(r => r.ok ? r.blob() : Promise.reject()).then(b => createImageBitmap(b)).then(b => { inkPic = b; }).catch(() => {});
+}
+const fxOk = k => FXI[k] && FXI[k].complete && FXI[k].naturalWidth > 0;
+function fxAnim(ms, f, done) { let t0, off = false; const step = t => { if (off) return; t0 ??= t; const k = Math.min(1, (t - t0) / ms); f(k, t - t0); if (k < 1) requestAnimationFrame(step); else done && done(); }; requestAnimationFrame(step); return () => { off = true; }; }
+function fxLayer(tag, cls) { const e = document.createElement(tag); e.className = 'fxl ' + cls; e.setAttribute('aria-hidden', 'true'); $('book').append(e); return e; }
+function fxCanvas(cls) { const c = fxLayer('canvas', cls), r = $('book').getBoundingClientRect(), q = Math.min(2, devicePixelRatio || 1); c.width = r.width * q; c.height = r.height * q; const g = c.getContext('2d'); g.scale(q, q); return [c, g, r.width, r.height]; }
+
+// 1. 붉은 길. 고을 자리는 위경도를 지도 그림(680×1020)에 맞춘 값. ROAD_MAIN은 『도로고』의 여섯 큰길, ROAD_SIDE는 갈림길, ROAD_SEA는 전라에서만 배로 건너는 제주 뱃길
+const TOWN = {"한양":[296.8,538.9],"고양":[288.9,524.8],"파주":[283.0,507.7],"개성":[262.9,496.1],"금천":[258.5,476.7],"평산":[253.3,458.6],"서흥":[237.5,451.0],"봉산":[211.9,442.8],"황주":[203.9,427.3],"평양":[204.2,393.4],"순안":[198.4,375.4],"안주":[198.5,336.4],"정주":[161.7,331.2],"선천":[138.2,321.7],"의주":[106.4,285.4],"누원":[303.0,525.9],"포천":[318.1,498.1],"김화":[337.7,462.0],"회양":[352.5,423.3],"철령":[348.9,410.5],"안변":[347.6,386.0],"영흥":[326.8,342.4],"함흥":[350.4,299.4],"홍원":[381.6,285.6],"북청":[407.7,262.7],"단천":[450.2,238.2],"길주":[479.0,190.3],"명천":[485.7,180.4],"경성":[495.6,136.2],"부령":[498.7,98.0],"회령":[499.8,65.4],"경흥":[542.1,59.3],"서수라":[562.7,82.5],"평구":[315.2,536.8],"양근":[339.0,547.8],"지평":[350.5,549.9],"원주":[377.0,564.2],"안흥":[394.2,556.4],"대화":[417.7,547.8],"진부":[426.2,532.4],"대관령":[442.2,527.1],"강릉":[451.7,519.5],"삼척":[474.4,553.2],"울진":[496.4,602.8],"평해":[502.5,629.1],"판교":[307.3,558.7],"용인":[314.6,575.3],"죽산":[333.1,593.0],"충주":[376.3,604.7],"조령":[387.9,626.1],"문경":[392.4,631.4],"유곡":[398.0,642.9],"상주":[399.0,662.7],"인동":[422.4,693.0],"대구":[439.6,715.2],"청도":[452.5,734.9],"밀양":[455.7,749.5],"양산":[479.8,760.8],"동래":[485.2,773.0],"과천":[297.3,554.2],"수원":[298.8,571.9],"진위":[302.8,590.7],"천안":[310.5,622.9],"공주":[308.2,662.6],"노성":[309.3,681.1],"여산":[305.3,704.8],"삼례":[304.8,720.5],"전주":[312.2,729.5],"태인":[294.8,747.4],"정읍":[287.1,755.5],"장성":[281.1,781.3],"나주":[276.9,805.8],"영암":[276.1,826.1],"해남":[267.9,845.8],"양화도":[290.1,541.0],"김포":[275.3,533.2],"강화":[257.4,520.2],"임실":[324.8,751.0],"남원":[334.8,768.1],"함양":[365.8,756.0],"산청":[379.1,765.6],"진주":[401.0,784.3],"고성":[421.8,801.4],"통영":[431.1,810.3],"성주":[411.8,712.5],"현풍":[427.4,733.5],"칠원":[435.7,769.5],"연안":[230.6,502.7],"해주":[195.2,490.4],"재령":[190.1,454.3],"양양":[429.6,483.4],"간성":[415.7,449.2],"통천":[375.1,392.3],"청주":[339.7,641.2],"양덕":[279.7,371.7],"관두량":[256.6,854.0],"바다1":[247.1,878.6],"바다2":[252.0,911.3],"제주":[260.3,938.0]};
+const ROAD_MAIN = ["한양 고양 파주 개성 금천 평산 서흥 봉산 황주 평양 순안 안주 정주 선천 의주", "한양 누원 포천 김화 회양 철령 안변 영흥 함흥 홍원 북청 단천 길주 명천 경성 부령 회령 경흥 서수라", "한양 평구 양근 지평 원주 안흥 대화 진부 대관령 강릉 삼척 울진 평해", "한양 판교 용인 죽산 충주 조령 문경 유곡 상주 인동 대구 청도 밀양 양산 동래", "한양 과천 수원 진위 천안 공주 노성 여산 삼례 태인 정읍 장성 나주 영암 해남 관두량", "한양 양화도 김포 강화"], ROAD_SIDE = ["삼례 전주 임실 남원 함양 산청 진주 고성 통영", "상주 성주 현풍 칠원 고성", "현풍 대구", "원주 충주", "금천 연안 해주 재령 봉산", "강릉 양양 간성 통천 안변", "공주 청주 충주", "평양 양덕 안변"], ROAD_SEA = ['관두량 바다1 바다2 제주'];
+const CITY = { 한양: '한양', 경기: '수원', 충청: '공주', 전라: '전주', 경상: '대구', 강원: '원주', 황해: '해주', 평안: '평양', 함경: '함흥', 제주: '제주' }; // 도마다 감영이 있던 고을
+const ROAD_NEXT = {}; [...ROAD_MAIN, ...ROAD_SIDE, ...ROAD_SEA].forEach((l, i) => { const v = l.split(' '), w = i < ROAD_MAIN.length ? 1 : 1.25; v.slice(1).forEach((b, k) => { const a = v[k], d = Math.hypot(TOWN[a][0] - TOWN[b][0], TOWN[a][1] - TOWN[b][1]) * w; (ROAD_NEXT[a] ??= {})[b] = d; (ROAD_NEXT[b] ??= {})[a] = d; }); });
+function route(a, b) { const D = { [a]: 0 }, from = {}, open = new Set([a]); while (open.size) { const u = [...open].reduce((p, q) => D[q] < D[p] ? q : p); if (u === b) break; open.delete(u); for (const v in ROAD_NEXT[u]) { const d = D[u] + ROAD_NEXT[u][v]; if (d < (D[v] ?? 1e9)) { D[v] = d; from[v] = u; open.add(v); } } } const p = [b]; while (p[0] !== a) p.unshift(from[p[0]]); return p; }
+const atSea = n => /^바다/.test(n);
+const BOAT = '<svg class="boat" viewBox="0 0 30 30" aria-hidden="true"><path d="M3 21c7 2.6 16 2.6 24 0l-3.2 5.2c-5 1.5-12.500 1.500-17.200 0z" fill="#3A2A1E"/><path d="M11 21V5M20 21V8" stroke="#3A2A1E" stroke-width="1.100"/><path d="M6 6.200c3.500-1 6.500-1 9.500 0-.8 4 -.8 8 0 12-3-.8-6-.8-9.500 0 .9-4 .9-8 0-12zM17 9c2.500-.8 5-.8 7.500 0-.7 3-.7 6.500 0 9.500-2.500-.7-5-.7-7.500 0 .7-3 .7-6.500 0-9.500z" fill="#F1E4C8" stroke="#3A2A1E" stroke-width=".9"/><path d="M6.500 10h8.600M6.500 14h8.600M17.400 12h6.700M17.400 15.300h6.700" stroke="#3A2A1E" stroke-width=".6"/></svg>';
+// 지금 선 고을: 제주에서 막 건너왔으면 해남, 아니면 그 도의 감영 고을
+const standAt = () => S.at && S.at.r === S.region ? S.at.t : CITY[S.region];
+const roadGoal = to => S.region === ISLAND ? '해남' : CITY[to];
+let roadStop = null;
+// 도를 고르면 걸은 길 지도와 같은 깔끔한 선 하나로 그어진다. 바다는 고른 점 위로 돛배가 간다
+const roadTown = t => t === '전주' ? '삼례' : t === '해남' ? '관두량' : t; // 큰길에서 한 발 비켜 있는 고을은 바로 옆 길목에서 잇는다
+function roadShow(to) {
+  if (roadStop) { roadStop(); roadStop = null; }
+  const map = document.querySelector('.sheet.go .map'); if (!map || !to) return;
+  const c = document.createElement('canvas'), q = Math.min(3, devicePixelRatio || 1), z = map.clientWidth / 680, x = c.getContext('2d'); c.width = map.clientWidth * q; c.height = map.clientHeight * q; x.scale(q * z, q * z);
+  map.prepend(c); map.insertAdjacentHTML('beforeend', BOAT); const boat = map.querySelector('.boat');
+  sfx('brush'); const a = roadTown(standAt()), b = roadTown(roadGoal(to)), pts = a === b ? [[...TOWN[a], false]] : legPts(a, b), N = pts.length - 1;
+  const draw = (n, r) => { x.clearRect(0, 0, 680, 1020); drawWalk(x, [pts.slice(0, n + 1)], 6.2); walkRing(x, pts[0], 8.5); if (r) walkRing(x, pts[N], r); };
+  const ship = i => { const on = i < N && pts[i][2]; boat.style.opacity = on ? 1 : 0; if (on) boat.style.transform = `translate(${pts[i][0] * z}px,${pts[i][1] * z}px) translate(-50%,-84%) scaleX(${to === ISLAND ? 1 : -1}) rotate(${Math.sin(i * .3) * 5}deg)`; };
+  if (calm() || !N) { draw(N, 15); return; }
+  roadStop = fxAnim(Math.max(700, Math.min(pts.some(p => p[2]) ? 2600 : 1700, N * 13)), k => { const n = Math.round((1 - Math.cos(Math.PI * k)) / 2 * N); draw(n); ship(n); }, () => { roadStop = fxAnim(260, k => draw(N, 6 + 9 * fxEase(k))); });
+}
+// 지도 아래 한 줄: 지나는 고을 서넛
+function roadLine(to) {
+  if (!to) return '&nbsp;';
+  const n = route(standAt(), roadGoal(to)).filter(t => !atSea(t)), key = ['해남', '한양', '조령', '철령', '대관령'].filter(t => n.indexOf(t) > 0 && n.indexOf(t) < n.length - 1);
+  const mid = key.length ? key.slice(0, 2) : n.length > 2 ? [n[Math.floor(n.length / 2)]] : [];
+  return [n[0], ...mid.sort((a, b) => n.indexOf(a) - n.indexOf(b)), ...(to === ISLAND ? ['바다'] : []), ...(n.length > 1 ? [n[n.length - 1]] : [])].map(t => `<span>${t}</span>`).join(' · ');
+}
+
+// 2. 먹물: 먹 번짐 그림의 밝기를 '젖는 차례'로 쓴다. 엷은 먹이 먼저 스미고 짙은 먹이 뒤따르며, 걷힐 때는 가운데부터 묽어진다
+let wgl = null, U = {};
+function inkInit() {
+  if (wgl) return true; const c = inkCv; wgl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true }); if (!wgl) return false;
+  const sh = (t, s) => { const o = wgl.createShader(t); wgl.shaderSource(o, s); wgl.compileShader(o); if (!wgl.getShaderParameter(o, wgl.COMPILE_STATUS)) console.error(wgl.getShaderInfoLog(o)); wgl.attachShader(P, o); }, P = wgl.createProgram();
+  sh(wgl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
+  sh(wgl.FRAGMENT_SHADER, `precision highp float;varying vec2 v;uniform sampler2D m;uniform float dense,wash,thin,asp;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fb(vec2 p){return .5*n(p)+.27*n(p*2.1+3.)+.15*n(p*4.3+7.)+.08*n(p*8.7+1.);}
+  void main(){vec2 q=vec2(v.x,v.y*asp);vec2 w=(vec2(fb(q*5.),fb(q*5.+9.))-.5)*.05;
+    float l=texture2D(m,v+w).r, s=texture2D(m,(v-.5)*.82+.5+w*.5,3.).r;
+    vec2 e=abs(v-.5)*2.;float d=1.-pow(pow(e.x,2.6)+pow(e.y,2.6),1./2.6);        // 가장자리에서 먼 정도
+    float t=.52*l+.26*s+.34*max(d,0.)+.13*(fb(q*9.)-.5)+.05*(fb(q*34.)-.5);      // 젖는 차례(0 먼저, 1.1 나중)
+    float D=smoothstep(t-.03,t+.1,dense);                                          // 짙은 먹
+    float W=smoothstep(t-.015,t+.05,wash);                                         // 앞서 번지는 엷은 먹
+    float rim=smoothstep(t-.012,t+.012,wash)*(1.-smoothstep(t+.012,t+.05,wash));    // 물 얼룩 테
+    float grain=.88+.24*fb(q*60.);
+    float a=max(D*(.965+.035*l),W*(.2+.36*smoothstep(t,t+.35,wash))*grain+rim*.13)*(1.-thin*.0);
+    vec3 c=mix(vec3(.23,.215,.205),vec3(.085,.07,.06),D);
+    a=clamp(a,0.,1.);gl_FragColor=vec4(c*a,a);}`);
+  wgl.linkProgram(P); wgl.useProgram(P); wgl.bindBuffer(wgl.ARRAY_BUFFER, wgl.createBuffer()); wgl.bufferData(wgl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), wgl.STATIC_DRAW); const a = wgl.getAttribLocation(P, 'p'); wgl.enableVertexAttribArray(a); wgl.vertexAttribPointer(a, 2, wgl.FLOAT, false, 0, 0);
+  wgl.bindTexture(wgl.TEXTURE_2D, wgl.createTexture()); wgl.texImage2D(wgl.TEXTURE_2D, 0, wgl.RGB, wgl.RGB, wgl.UNSIGNED_BYTE, inkPic); for (const [k, x] of [[wgl.TEXTURE_WRAP_S, wgl.CLAMP_TO_EDGE], [wgl.TEXTURE_WRAP_T, wgl.CLAMP_TO_EDGE], [wgl.TEXTURE_MIN_FILTER, wgl.LINEAR], [wgl.TEXTURE_MAG_FILTER, wgl.LINEAR]]) wgl.texParameteri(wgl.TEXTURE_2D, k, x);
+  for (const k of ['dense', 'wash', 'asp']) U[k] = wgl.getUniformLocation(P, k); return true;
+}
+function inkDraw(dense, wash) { wgl.uniform1f(U.dense, dense); wgl.uniform1f(U.wash, wash); wgl.drawArrays(wgl.TRIANGLES, 0, 3); }
+function withInk(change) {
+  if (calm() || !inkPic) { withMist(change); return; }
+  inkCv = fxLayer('canvas', 'inkl'); wgl = null; let ok = false; try { ok = inkInit(); } catch (e) {}
+  if (!ok) { inkCv.remove(); withMist(change); return; }
+  misting = true; const r = $('book').getBoundingClientRect(), q = Math.min(1.5, devicePixelRatio || 1); inkCv.width = r.width * q; inkCv.height = r.height * q; wgl.viewport(0, 0, inkCv.width, inkCv.height); wgl.uniform1f(U.asp, r.height / r.width); inkDraw(-1, -1);
+  // 물이 종이에 스밀 때처럼 처음에 빠르고 갈수록 느리게. 누르면 남은 것을 건너뛴다
+  const seep = x => 1 - (1 - x) ** 1.7, cv = inkCv; let stop, turned = false;
+  const end = () => { stop(); cv.remove(); misting = false; const x = wgl && wgl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); wgl = null; };
+  const turn = () => { if (turned) return; turned = true; misting = false; change(); misting = true; stop = fxAnim(2900, k => inkDraw(1.24 - 1.42 * fxEase(fxClamp(k * 1.35)), 1.36 - 1.46 * fxEase(fxClamp(k * 1.12 - .1))), end); };
+  stop = fxAnim(2300, k => inkDraw(-.12 + 1.36 * seep(fxClamp(k * 1.12 - .12)), -.05 + 1.4 * seep(fxClamp(k * 1.25))), turn);
+  cv.addEventListener('click', e => { e.stopPropagation(); if (!turned) { stop(); turned = true; misting = false; change(); } end(); });
+}
+
+// 3. 계절 날림: 철이 바뀐 첫 이야기 위로 꽃잎·비·낙엽·눈이 4초쯤 지나간다
+function seasonFx(s) {
+  if (calm() || !fxOk('bits')) return;
+  document.querySelectorAll('.fxl.fly').forEach(e => e.remove());
+  const [cv, g, W, H] = fxCanvas('fly'), wide = Math.min(2.6, Math.max(1, W / 420)), rain = DE.classList.contains('dark') ? '176,196,208' : '74,92,104';
+  const N = Math.round([40, 100, 30, 84][s] * wide), T = s === 1 ? 3600 : 4600;
+  const ps = Array.from({ length: N }, () => { const z = Math.random() ** 1.6; return { x: fxRnd(-.35, 1.05) * W, y: fxRnd(-.7, .7) * H, z: .4 + .6 * z, a: fxRnd(0, 6.3), r: fxRnd(0, 6.3), v: fxRnd(.75, 1.25), w: fxRnd(0, 6.3), k: Math.random() * 6 | 0, spin: fxRnd(-1, 1) }; }).sort((a, b) => a.z - b.z);
+  const drops = []; let was = 0;
+  fxAnim(T, (k, t) => {
+    if (!cv.isConnected) return;
+    const dt = Math.min(40, t - was); was = t; g.clearRect(0, 0, W, H);
+    const vis = fxSmooth(0, .14, k) * (1 - fxSmooth(.7, 1, k)), gust = .55 + .45 * Math.sin(t / 900) + .25 * Math.sin(t / 370 + 1); // 바람은 다 함께 불었다 잦아든다
+    for (const p of ps) {
+      p.w += dt * .0021 * p.v; p.a += dt * .0024 * p.v * (1 + gust * .6); p.r += dt * .0011 * p.spin * (1 + gust);
+      if (s === 1) { p.x -= dt * .09 * p.z; p.y += dt * 1.05 * p.z * p.v; if (p.y > H * (.62 + .36 * p.z)) { if (p.z > .6) drops.push({ x: p.x, y: p.y, t }); p.y = fxRnd(-120, -20); p.x = fxRnd(0, 1.2) * W; }
+        const L = 16 + 34 * p.z, q = g.createLinearGradient(p.x, p.y, p.x - L * .085, p.y + L); q.addColorStop(0, `rgba(${rain},0)`); q.addColorStop(1, `rgba(${rain},.62)`); g.globalAlpha = vis * (.3 + .6 * p.z); g.strokeStyle = q; g.lineWidth = .5 + p.z * .9; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - L * .085, p.y + L); g.stroke(); continue; }
+      const sway = Math.sin(p.w * (s === 3 ? .9 : 1.5)), fall = [.062, 0, .092, .05][s], wind = [.075, 0, .07, .022][s];
+      p.x += dt * p.z * (wind * gust * p.v + sway * [.04, 0, .075, .022][s]); p.y += dt * p.z * fall * p.v * (s === 3 ? 1 : 1 - .55 * Math.abs(sway)); // 좌우로 미끄러질 때 덜 떨어진다
+      const d = [19, 0, 30, 9][s] * p.z; g.save(); g.globalAlpha = vis * (.5 + .5 * p.z); g.translate(p.x, p.y);
+      if (s === 3) { const q = g.createRadialGradient(0, 0, 0, 0, 0, d * .62); q.addColorStop(0, '#fff'); q.addColorStop(.5, 'rgba(255,255,255,.96)'); q.addColorStop(.74, 'rgba(128,146,166,.42)'); q.addColorStop(1, 'rgba(128,146,166,0)'); g.fillStyle = q; g.scale(1, .92); g.beginPath(); g.arc(0, 0, d * .62, 0, 7); g.fill(); }
+      else { g.rotate(p.r + sway * .5); const flip = Math.cos(p.a); g.scale(1, Math.sign(flip || 1) * (.28 + .72 * Math.abs(flip))); g.drawImage(FXI.bits, p.k * 96, s === 0 ? 0 : 96, 96, 96, -d / 2, -d / 2, d, d); }
+      g.restore();
+    }
+    for (const o of drops) { const u = (t - o.t) / 380; if (u > 1) continue; g.globalAlpha = vis * .5 * (1 - u); g.strokeStyle = `rgb(${rain})`; g.lineWidth = .8; g.beginPath(); g.ellipse(o.x, o.y, 1 + 7 * u, .4 + 2.4 * u, 0, 0, 7); g.stroke(); }
+  }, () => cv.remove());
+}
+
+// 4. 초롱: 큰 이야기에 켠 초롱이 하나 늘면 봇짐 칸 아래로 내려와 켜지고, 작아져 봇짐 칸 귀퉁이에 남는다
+const mainLit = () => S && S.trail ? trailView(S).filter(c => c.main).reduce((n, c) => n + c.lamps.filter(l => l.on).length, 0) : 0;
+const lampNew = () => !!(S && S.trail) && trailView(S).some(c => c.fresh && c.lamps.length && c.lamps[c.lamps.length - 1].on);
+function lampFx() {
+  sfx('lamp', calm() ? 0 : 1300);
+  if (calm() || !fxOk('on') || !fxOk('off')) return;
+  const cell = document.querySelector('.stat[data-panel="bag"]'); if (!cell) return;
+  document.querySelectorAll('.fxl.lampl,.fxl.warml').forEach(e => e.remove());
+  const b = $('book').getBoundingClientRect(), c = cell.getBoundingClientRect(), warm = fxLayer('div', 'warml'), box = fxLayer('div', 'lampl');
+  box.innerHTML = '<i></i><img src="img/fx_lamp_off_2.webp" alt=""><img src="img/fx_lamp_on_2.webp" alt="">';
+  const [glow, , lit] = box.children, x = c.left - b.left + c.width / 2 - 22, y = c.bottom - b.top + 6, tx = c.right - b.left - 13, ty = c.top - b.top + 1;
+  warm.style.background = `radial-gradient(circle at ${x}px ${y + 34}px,rgba(255,170,70,.26),rgba(255,150,60,.08) 150px,transparent 280px)`; $('bar').classList.add('lamping');
+  fxAnim(4300, (k, t) => {
+    const down = 1 - (1 - fxClamp(t / 900)) ** 3, spark = fxSmooth(1000, 1120, t) * .55 * (1 - fxSmooth(1180, 1300, t)), fire = Math.max(spark, fxSmooth(1330, 1900, t)), back = fxEase(fxClamp((t - 3100) / 950));
+    const sway = Math.sin(t / 330) * 8 * Math.exp(-t / 1700) + Math.sin(t / 700) * .8, breath = .9 + .06 * Math.sin(t / 97) + .05 * Math.sin(t / 61); // 촛불이 숨 쉬듯 흔들린다
+    box.style.opacity = fxClamp(t / 220); lit.style.opacity = fire; glow.style.opacity = fire * breath * (1 - back * .5); warm.style.opacity = fire * breath * (1 - back);
+    box.style.transform = `translate(${x + (tx - x) * back - 17}px,${y - 90 * (1 - down) + (ty - y) * back}px) rotate(${sway * (1 - back)}deg) scale(${1 - back * .62})`;
+  }, () => { box.remove(); warm.remove(); $('bar').classList.remove('lamping'); });
+}
+
+// 5. 반딧불: 여름밤(입추·처서까지)에 숨은 이야기가 열릴 때, 어둑해지고 불빛이 떠오른 뒤 이야기가 나온다
+function withNight(change) {
+  if (calm() || !fxOk('night')) { withMist(change); return; }
+  misting = true; const night = fxLayer('div', 'nightl'), [cv, g, W, H] = fxCanvas('fly'), wide = Math.min(2.4, Math.max(1, W / 420));
+  const spr = document.createElement('canvas'); spr.width = spr.height = 96; const s = spr.getContext('2d'), q = s.createRadialGradient(48, 48, 0, 48, 48, 48); q.addColorStop(0, 'rgba(255,255,225,1)'); q.addColorStop(.09, 'rgba(240,250,150,.95)'); q.addColorStop(.25, 'rgba(205,225,90,.32)'); q.addColorStop(1, 'rgba(170,200,60,0)'); s.fillStyle = q; s.fillRect(0, 0, 96, 96);
+  const fs = Array.from({ length: Math.round(22 * wide) }, (_, i) => ({ x: fxRnd(.06, .94) * W, y: fxRnd(.62, .97) * H, z: .3 + .7 * Math.random() ** 1.5, w: fxRnd(0, 6.3), v: fxRnd(.6, 1.2), d: i * 85 / wide })).sort((a, b) => a.z - b.z); let turned = false;
+  const turn = wait => { if (turned) return; turned = true; misting = false; typeWait = wait; try { change(); } finally { typeWait = 0; } }, end = () => { stop(); night.remove(); cv.remove(); };
+  const stop = fxAnim(6000, (k, t) => {
+    night.style.opacity = fxSmooth(0, 1100, t) * (1 - fxSmooth(4100, 5700, t)); night.style.transform = `scale(${1.08 - .08 * k})`;
+    if (t > 1200) turn(3600);
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    for (const f of fs) { const u = t - f.d - 300; if (u < 0) continue; const x = f.x + Math.sin(u / 900 * f.v + f.w) * 34, y = f.y - u * .042 * f.v * f.z + Math.cos(u / 700 + f.w) * 14, r = 74 * f.z, on = Math.sin(u / 520 * f.v + f.w); g.globalAlpha = fxSmooth(0, 600, u) * (1 - fxSmooth(4300, 5700, t)) * (.12 + .88 * fxSmooth(-.35, .7, on)); g.drawImage(spr, x - r / 2, y - r / 2, r, r); }
+    g.globalCompositeOperation = 'source-over';
+  }, end);
+  night.addEventListener('click', e => { e.stopPropagation(); turn(0); end(); });
+}
+// 다음에 나올 이야기를 베낀 판으로 미리 굴려 보고, 여름밤 숨은 이야기면 반딧불로 넘어간다. 진짜 판의 주사위는 그대로다
+// 책장: 다음 이야기로 넘어갈 때 지금 화면이 한 장의 종이처럼 넘어가고 그 밑에 다음 이야기가 놓여 있다.
+// 옛 책은 오른쪽을 꿰매므로 왼쪽 끝이 들려 오른쪽으로 넘어간다. 지금 화면을 베껴 위에 얹고, 접힌 금의 오른쪽만 보이게 잘라 가며 옮긴다(옮기기만 하므로 가볍다)
+const LEAF_MS = 950;
+let leafEnd = null, turning = false; // turning: 넘어가는 앞쪽 절반 동안 누르기를 막는다(misting과 따로 두어야 이어지는 먹물 효과의 막기를 풀지 않는다)
+function withLeaf(change) {
+  if (calm()) { change(); return; }
+  if (leafEnd) leafEnd();
+  const b = $('book'), r = b.getBoundingClientRect(), W = r.width, H = r.height, y = $('scroll').scrollTop, big = Math.hypot(W, H) * 1.2;
+  const wrap = document.createElement('div'), old = b.cloneNode(true); wrap.className = 'leaf'; wrap.setAttribute('aria-hidden', 'true'); wrap.inert = true;
+  wrap.style.cssText = `left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px`;
+  wrap.innerHTML = '<div class="cut"><div class="in"></div></div><i class="under"></i><div class="cut back"><div class="in"></div><i class="shine"></i></div>';
+  const [cut, under, back] = wrap.children, inn = cut.firstChild, rev = back.firstChild; old.removeAttribute('id'); old.querySelectorAll('#panel,.fxl,.gbox').forEach(e => e.remove());
+  old.style.cssText += `;width:${W}px;height:${H}px;max-width:none;margin:0`; const ghost = old.cloneNode(true); // 뒷면에는 앞면 글이 뒤집혀 옅게 비친다
+  inn.append(old); rev.append(ghost);
+  for (const e of [cut, under, back]) e.style.cssText = `height:${big * 2}px;top:${H / 2 - big}px`;
+  cut.style.width = back.style.width = big + 'px'; back.style.left = -big + 'px';
+  for (const e of [inn, rev]) e.style.cssText = `width:${W}px;height:${H}px;top:${big - H / 2}px`; rev.style.left = big + 'px';
+  const TILT = 13, lean = Math.tan(TILT * Math.PI / 180) * H / 2;
+  const draw = k => {
+    const m = fxEase(k), f = -lean + (W + lean + 6) * m, a = -TILT * (1 - m) ** 1.2, at = `translateX(${f}px) rotate(${a}deg)`, un = `rotate(${-a}deg) translateX(${-f}px)`;
+    cut.style.transform = under.style.transform = at; inn.style.transform = rev.style.transform = un; under.style.transform += ' translateX(-100%)';
+    back.style.transform = `${at} scaleX(${-(.42 + .3 * m)})`; // 종이가 들려 있는 만큼 뒷면이 좁아 보인다
+    under.style.opacity = Math.min(1, m * 6) * (1 - .7 * m);
+  };
+  let stop = () => {}, lock;
+  const end = leafEnd = () => { stop(); clearTimeout(lock); wrap.remove(); turning = false; if (leafEnd === end) leafEnd = null; };
+  typeWait = LEAF_MS * .6; try { change(); } finally { typeWait = 0; }
+  // 새 이야기를 다 그린 뒤에 얹는다. 먼저 얹으면 글 찍기가 베낀 글까지 새 글로 안다. 화면에 나오는 것은 어차피 이 다음이라 비치지 않는다
+  document.body.append(wrap); for (const e of [old, ghost]) e.querySelector('#scroll').scrollTop = y; draw(0);
+  turning = true; lock = setTimeout(() => { turning = false; }, LEAF_MS * .5); // 넘어가는 동안 같은 자리를 두 번 누르지 않게
+  stop = fxAnim(LEAF_MS, draw, end);
+}
+function pass(sim, change, snd = 'page') {
+  sfx(snd);
+  let hid = false; const n = copy(S);
+  if (!calm() && S.rs != null) { dice = n; try { sim(n); if (!n.over && !n.skillUp) { if (!n.ev) startTurn(n); hid = META[n.ev.id].cat === '숨은' && n.turn % 12 >= 4 && n.turn % 12 <= 6; } } catch (e) {} finally { dice = null; } }
+  (hid ? withNight : withLeaf)(change);
+}
+
+// 6. 어두운 가장자리: 기력이 다섯 아래로 남으면 가장자리가 숨 쉬듯 느리게 짙어졌다 옅어진다. 둘 아래면 더 짙다
+let edgeLv = 0;
+function edgeFx() {
+  const lv = view === 'play' && S && !S.over && FXI.edge ? S.hp <= 2 ? 2 : S.hp <= 5 ? 1 : 0 : 0; let e = document.querySelector('.fxl.edgel');
+  if (lv === edgeLv && !!e === !!lv) return;
+  if (!lv) { edgeLv = 0; if (e) e.remove(); return; }
+  if (!e) { e = fxLayer('img', 'edgel'); e.src = 'img/fx_edge_2.webp'; e.alt = ''; }
+  edgeLv = lv; const o = [0, .5, .75][lv], z = [1, 1.3, 1.1][lv]; e.getAnimations().forEach(a => a.cancel()); e.style.opacity = o; e.style.transform = `scale(${z})`; if (calm()) return;
+  e.animate([{ opacity: 0, transform: `scale(${z + .25})` }, { opacity: o, transform: `scale(${z})` }], { duration: 1800, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => { if (e.isConnected && edgeLv === lv) e.animate([{ opacity: o, transform: `scale(${z})` }, { opacity: o * .7, transform: `scale(${z + .05})` }, { opacity: o, transform: `scale(${z})` }], { duration: lv > 1 ? 3000 : 4800, iterations: Infinity, easing: 'ease-in-out' }); };
+}
+// 화면이 바뀔 때마다: 철이 바뀌었는지, 큰 이야기의 초롱이 늘었는지 판에 적어 둔 것과 견준다. 처음 보는 판이면 적어만 둔다
+function fxCheck() {
+  sfxCheck(); edgeFx(); if (view !== 'play' || !S || S.over || S.skillUp || !S.ev) return;
+  const now = Math.floor(S.turn % 12 / 3), lit = mainLit(), fx = S.fx || (S.fx = { sea: now, lit });
+  const wind = fx.sea !== now, lamp = lit > fx.lit; fx.sea = now; fx.lit = lit;
+  if (wind) setTimeout(() => { if (view === 'play') seasonFx(now); }, document.querySelector('.nightl') ? 4600 : 700);
+  if (lamp) setTimeout(() => { if (view === 'play') lampFx(); }, 500);
+}
+
+// 7. 효과음: 제미나이가 만든 소리 여섯 가지와, 단추를 누를 때 나는 「톡」. 배경음과 따로 켜고 끈다(설정 「효과음」).
+// 브라우저가 소리를 막으므로 처음 누를 때 소리 길을 연다. 파일을 바꿀 때는 이름 끝 번호를 올린다(캐시)
+const SFX = { tap: .4, page: .8, brush: .8, coin: .9, lamp: .9, knot: .8, wave: .9 }, sfxBuf = {};
+let sfxCtx = null, sfxAt = 0, sfxWas = null;
+function sfxOpen(must) { // must: 효과음을 껐어도 배경음이 쓰려고 연다(아이폰)
+  if (!SET.sfx && !must && !sfxCtx) return;
+  if (!sfxCtx) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { sfxCtx = new C(); } catch (e) { return; }
+    for (const k in SFX) fetch(`audio/fx_${k}_1.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => sfxCtx.decodeAudioData(b, ok, no))).then(b => { sfxBuf[k] = b; }).catch(() => {});
+  }
+  if (sfxCtx.state !== 'running') { const p = sfxCtx.resume(); if (p && p.catch) p.catch(() => {}); }
+}
+function sfx(k, wait = 0) {
+  if (k !== 'tap') sfxAt = performance.now();
+  if (wait) { setTimeout(() => sfx(k), wait); return; }
+  if (!sfxCtx || !sfxBuf[k] || !SFX_VOL[SET.sfx] || document.hidden) return;
+  const n = sfxCtx.createBufferSource(), g = sfxCtx.createGain(); n.buffer = sfxBuf[k]; g.gain.value = SFX[k] * SFX_VOL[SET.sfx]; n.connect(g).connect(sfxCtx.destination); n.start();
+}
+// 단추와 밑줄 친 말을 누르면 「톡」. 그 누름에 제 소리(붓·책장 등)가 있으면 겹치지 않게 「톡」은 내지 않는다
+document.addEventListener('click', e => {
+  sfxOpen(); if (!e.target.closest || !e.target.closest('button,.gl,.say')) return;
+  const t0 = performance.now(); setTimeout(() => { if (sfxAt < t0) sfx('tap'); }, 0);
+}, true);
+// 같은 판에서 엽전이 바뀌면 엽전, 기력이 줄면 매듭 소리. 고를 때의 붓 소리와 겹치지 않게 조금 뒤에 낸다
+function sfxCheck() {
+  const was = sfxWas; sfxWas = S && view === 'play' ? { s: S, coin: S.coin, hp: S.hp } : null;
+  if (!was || !sfxWas || was.s !== S) return;
+  const c = was.coin !== S.coin; if (c) sfx('coin', 450); if (S.hp < was.hp) sfx('knot', c ? 1100 : 450);
+}
+
+// 8. 걸은 길: 지나온 길 맨 위 지도와 길의 끝 카드에 이번 판에 다닌 길을 긋는다(화면_규칙 5-2).
+// 길 모양은 구간마다 하나뿐이라 같은 길을 몇 번 오가도 선이 겹치거나 갈라지지 않는다. 갈림목과 감영 고을은 제자리에 두고 나머지만 매끈하게 편다
+let roadSeg = null;
+function segs() {
+  if (roadSeg) return roadSeg; roadSeg = {}; const pin = new Set([...Object.values(CITY), '충주', '상주', '삼례', '관두량']);
+  [...ROAD_MAIN, ...ROAD_SIDE, ...ROAD_SEA].forEach(l => {
+    const v = l.split(' '), p = [], at = [];
+    v.forEach((n, i) => { const [x, y] = TOWN[n]; if (i) { const [a, b] = TOWN[v[i - 1]], k = Math.max(2, Math.round(Math.hypot(x - a, y - b) / 3)); for (let j = 1; j < k; j++) p.push([a + (x - a) * j / k, b + (y - b) * j / k]); } at.push(p.length); p.push([x, y]); });
+    const fix = new Set([0, p.length - 1, ...at.filter((_, i) => pin.has(v[i]))]);
+    for (let r = 0; r < 160; r++) { const q = p.map(z => [...z]); for (let i = 1; i < p.length - 1; i++) if (!fix.has(i)) for (const c of [0, 1]) p[i][c] = q[i][c] * .5 + (q[i - 1][c] + q[i + 1][c]) * .25; }
+    v.slice(1).forEach((n, i) => { const a = p.slice(at[i], at[i + 1] + 1), sea = atSea(n) || atSea(v[i]); roadSeg[v[i] + n] = { p: a, sea }; roadSeg[n + v[i]] = { p: [...a].reverse(), sea }; });
+  });
+  return roadSeg;
+}
+// 이번 판에 머문 곳을 차례대로. 제주에서 막 돌아온 전라는 해남. 전주·해남은 큰길에서 한 발 비켜 있어 바로 옆 길목에 점을 찍는다
+function walkStops(s) {
+  const out = [], add = (r, turn) => { const l = out[out.length - 1]; if (r && CITY[r] && !(l && l.r === r)) out.push({ r, turn, t: l && l.r === ISLAND ? '관두량' : r === '전라' ? '삼례' : CITY[r] }); };
+  const from = lifeView(s, true)[0]; if (from && !from.turn) add(from.region, 0); // 떠나온 곳
+  s.history.forEach(h => add(h.region, h.turn)); add(s.region, s.turn); return out;
+}
+const legPts = (a, b) => { const v = route(a, b), S0 = segs(); return v.slice(1).flatMap((n, k) => { const e = S0[v[k] + n]; return (k ? e.p.slice(1) : e.p).map(([x, y]) => [x, y, e.sea]); }); };
+const walkLegs = st => st.slice(1).map((b, i) => legPts(st[i].t, b.t));
+// 종이빛 테두리 위에 붉은 선 하나, 바다는 고른 점. 이미 그은 구간은 다시 긋지 않는다
+function drawWalk(x, legs, w) {
+  const land = new Path2D(), sea = new Path2D(), had = new Set(); x.save();
+  for (const p of legs) for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], k = [a, b].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).sort().join(); if (had.has(k)) continue; had.add(k);
+    const t = b[2] ? sea : land; t.moveTo(a[0], a[1]); t.lineTo(b[0], b[1]);
+  }
+  x.lineCap = x.lineJoin = 'round'; x.strokeStyle = 'rgba(244,236,216,.9)'; x.lineWidth = w * 2.3; x.stroke(land); x.strokeStyle = '#A3281B'; x.lineWidth = w; x.stroke(land); x.restore();
+  let far = 0; x.fillStyle = '#A3281B'; had.clear();
+  for (const p of legs) for (let i = 1; i < p.length; i++) if (p[i][2]) { const k = p[i][0].toFixed(0) + ',' + p[i][1].toFixed(0); far += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (far < w * 2 || had.has(k)) continue; if ([...had].some(q => { const [a, b] = q.split(','); return Math.hypot(a - p[i][0], b - p[i][1]) < w * 1.8; })) continue; far = 0; had.add(k); x.beginPath(); x.arc(p[i][0], p[i][1], w * .55, 0, 7); x.fill(); }
+}
+const walkRing = (x, [px, py], q) => { x.fillStyle = '#A3281B'; x.beginPath(); x.arc(px, py, q, 0, 7); x.fill(); x.fillStyle = '#F4ECD8'; x.beginPath(); x.arc(px, py, q * .42, 0, 7); x.fill(); };
+function walkLine(s) {
+  const n = new Set(walkStops(s).map(q => q.r)).size, y = Math.max(1, s.over.endAge - START.age);
+  return n > 1 ? `${korAge(y)} 해 동안 ${korAge(n)} 고장을 걸었습니다` : `${korAge(y)} 해를 ${s.region}에서만 걸었습니다`;
+}
+const walkHtml = s => `<div class="map walk" role="img" aria-label="이번 판에 걸은 길 지도" style="background-image:url(img/map${ICO_SUF}.jpg)"><canvas></canvas></div><p class="walkline">${walkLine(s)}</p>`;
+// 처음 볼 때만 걸은 차례대로 그어진다(길어도 6초). 다시 그릴 때와 동작 줄이기를 켠 기기에서는 다 그어진 채로 보인다
+let walkSeen = null, walkStop = null;
+function walkShow() {
+  if (walkStop) { walkStop(); walkStop = null; }
+  const m = document.querySelector('.map.walk'); if (!m) return;
+  const c = m.querySelector('canvas'), q = Math.min(3, devicePixelRatio || 1), x = c.getContext('2d'), z = m.clientWidth / 680; c.width = m.clientWidth * q; c.height = m.clientHeight * q; x.scale(q * z, q * z);
+  const st = walkStops(S), legs = walkLegs(st), last = st.length - 1;
+  const tag = (i, cls) => { const e = document.createElement('span'), [px, py] = TOWN[st[i].t]; e.className = 'tag ' + cls + (px > 400 || ['황해', '한양', '평안'].includes(st[i].r) ? ' l' : ''); e.textContent = st[i].r; e.style.left = px / 6.8 + '%'; e.style.top = py / 10.2 + '%'; m.append(e); };
+  const all = legs.reduce((n, p) => n + p.length, 0);
+  const draw = n => {
+    x.clearRect(0, 0, 680, 1020); const part = []; let k = 0, i = 0; while (i < legs.length && k + legs[i].length <= n) { part.push(legs[i]); k += legs[i++].length; }
+    if (i < legs.length && n > k) part.push(legs[i].slice(0, n - k)); drawWalk(x, part, 6.2);
+    st.slice(0, i + 1).forEach((s, j) => walkRing(x, TOWN[s.t], j === last ? 15 : 8.5));
+  };
+  const end = () => { draw(all); if (last && st[last].t !== st[0].t) tag(0, ''); tag(last, 'end'); };
+  if (calm() || walkSeen === S || !all) { walkSeen = S; end(); return; }
+  walkSeen = S; draw(0); walkStop = fxAnim(Math.max(1400, Math.min(6000, legs.length * 900)), k => draw(Math.round((1 - Math.cos(Math.PI * k)) / 2 * all)), end);
+}
+
+// 9. 길의 끝 카드: 끝 그림, 이름, 마지막 한 줄, 걸은 길 지도를 그림 한 장(1080×1440)으로 만든다. 저장하거나 다른 앱으로 보낸다
+let cardBlob = null;
+const cardPic = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+async function cardShow() {
+  const box = document.querySelector('.sheet.card'), s = S; if (!box) return; cardBlob = null;
+  const o = s.over, src = endImg(o.id), brush = "'Nanum Brush Script',cursive", serif = "'Gil Myeongjo','Nanum Myeongjo',serif";
+  const [im, map, paper] = await Promise.all([src ? cardPic(src) : null, cardPic(`img/map${ICO_SUF}.jpg`), cardPic('img/paper.jpg'), document.fonts.load(`120px ${brush}`, o.name + '길위의조선').catch(() => {}), document.fonts.load(`700 40px ${serif}`, `${o.line}${s.name} · ${korAge(o.endAge)} 살${s.region}에서`).catch(() => {})]);
+  if (S !== s || !box.isConnected) return;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1080; c.height = 1440;
+  x.fillStyle = paper ? x.createPattern(paper, 'repeat') : '#E8DEC6'; x.fillRect(0, 0, 1080, 1440);
+  // 그림과 지도는 가장자리를 종이에 스미게 한다. 곧은 테두리는 긋지 않는다
+  const soft = (pic, w, h, fade) => { const t = document.createElement('canvas'), g = t.getContext('2d'), z = Math.max(w / pic.width, h / pic.height); t.width = w; t.height = h; g.drawImage(pic, (w - pic.width * z) / 2, (h - pic.height * z) / 2, pic.width * z, pic.height * z); g.globalCompositeOperation = 'destination-in'; fade(g); return t; };
+  const edge = (g, x0, y0, x1, y1, w, h) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, 'transparent'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, h); };
+  if (im) x.drawImage(soft(im, 1080, 680, g => edge(g, 0, 680, 0, 530, 1080, 680)), 0, 0);
+  x.textBaseline = 'alphabetic'; x.fillStyle = '#2B2620'; let fs = 150; x.font = `${fs}px ${brush}`; while (x.measureText(o.name).width > 940) x.font = `${fs -= 6}px ${brush}`; x.fillText(o.name, 66, 812);
+  // 마지막 한 줄은 너비를 다 쓰고 문장마다 줄을 바꾼다. 한 문장이 넘치면 글자를 줄이고, 그래도 넘치면 두 줄의 길이를 고르게 나눈다
+  const says = o.line.split(/(?<=[.?!]) /), wide = t => x.measureText(t).width; let b = 43; do x.font = `700 ${b}px ${serif}`; while (says.some(t => wide(t) > 948) && --b > 35);
+  const ls = says.flatMap(t => { if (wide(t) <= 948) return [t]; const w = t.split(' '), at = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]); const gap = p => Math.max(...p.map(wide)) - (/,$/.test(p[0]) ? 90 : 0); return at.reduce((p, q) => gap(q) < gap(p) ? q : p); });
+  let y = 896; ls.forEach(l => { x.fillText(l, 68, y); y += b * 1.55; });
+  // 오른쪽 아래 지도는 글이 끝난 자리부터 남은 높이에 맞춘다
+  const my = y - b * .7, mh = Math.min(560, 1410 - my), mw = mh * 2 / 3, mx = 1040 - mw;
+  if (map) x.drawImage(soft(map, Math.round(mw), Math.round(mh), g => { edge(g, 0, 0, 34, 0, mw, mh); edge(g, mw, 0, mw - 34, 0, mw, mh); edge(g, 0, 0, 0, 34, mw, mh); edge(g, 0, mh, 0, mh - 34, mw, mh); }), mx, my);
+  const st = walkStops(s); x.save(); x.translate(mx, my); x.scale(mw / 680, mh / 1020); drawWalk(x, walkLegs(st), 8); st.forEach((q, i) => i < st.length - 1 && walkRing(x, TOWN[q.t], 11)); walkRing(x, TOWN[st[st.length - 1].t], 19); x.restore();
+  x.fillStyle = '#4E4536'; x.font = `700 32px ${serif}`; x.fillText(`${s.name} · ${korAge(o.endAge)} 살`, 68, y + 26); x.fillText(`${s.region}에서`, 68, y + 74);
+  // 낙관: 모서리가 조금 닳은 붉은 도장. 글자는 실제로 찍히는 모양을 재서 도장 한가운데에 둔다
+  const mid = (t, cx, cy) => { const m = x.measureText(t); x.fillText(t, cx + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
+  x.fillStyle = '#A33A2B'; x.beginPath(); [[68, 1300], [108, 1296], [150, 1299], [153, 1340], [150, 1381], [110, 1383], [69, 1380], [65, 1338]].forEach(([a, d], i) => i ? x.lineTo(a, d) : x.moveTo(a, d)); x.fill();
+  x.textAlign = 'left'; x.fillStyle = '#F4E9D2'; x.font = `62px ${brush}`; mid('길', 109, 1339.5); x.fillStyle = '#2B2620'; x.font = `58px ${brush}`; { const m = x.measureText('길 위의 조선'); mid('길 위의 조선', 176 + (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2, 1339.5); }
+  c.className = 'cardpic'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${o.name}. ${o.line}`); box.querySelector('.cardpic').replaceWith(c);
+  c.toBlob(bl => { cardBlob = bl; if (!bl || !box.isConnected) return; box.querySelector('[data-act="cardsave"]').disabled = false; const send = box.querySelector('[data-act="cardsend"]'); if (send) send.disabled = false; }, 'image/jpeg', .92);
+}
+const cardFile = () => new File([cardBlob], `길 위의 조선 - ${S.over.name}.jpg`, { type: 'image/jpeg' });
+const CARD_SEND = (() => { try { return !!navigator.canShare && navigator.canShare({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } })();
+const cardHtml = () => `<div class="cardpic" aria-hidden="true"></div><div class="acts"><button class="x" type="button" data-close>닫기</button>${CARD_SEND ? '<button class="x" type="button" data-act="cardsend" disabled>보내기</button>' : ''}<button class="x go" type="button" data-act="cardsave" disabled>저장하기</button></div>`;
+function cardSave() { if (!cardBlob) return; const a = document.createElement('a'), u = URL.createObjectURL(cardBlob); a.href = u; a.download = cardFile().name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); toast('그림을 저장했습니다'); }
+function cardSend() { if (cardBlob) navigator.share({ files: [cardFile()], title: '길 위의 조선' }).catch(() => {}); }
+
 function render() {
   closeGloss();
   $('book').classList.toggle('title', view === 'title');
@@ -884,45 +1624,50 @@ function render() {
     if (saved && saved.S && !saved.S.over) lookAhead(saved.S); else plan++;
     wantArt(catImg('신분-양반-00')); // 새 판의 첫 이야기
     st.innerHTML = `<h1>길 위의 조선</h1>`;
-    const rows = [{ label: '길을 나선다', subHtml: `새로 시작<span id="walked">${walkText()}</span>`, attr: 'data-act="new"' }];
-    const dex = dexLoad(), got = DEX.flatMap(x => x.items).filter(([id]) => dex[id]).length;
-    rows.push({ label: '엔딩 도감', sub: `모은 엔딩 ${got} / ${DEX_TOTAL}`, attr: 'data-act="dex"' });
+    const rows = [{ label: '길 나서기', subHtml: `새로 시작<span id="walked">${walkText()}</span>`, attr: 'data-act="new"' }];
+    if (saved && saved.S && !thingLoad()) thingRecord(saved.S); // 도감이 생기기 전부터 걷던 판의 봇짐
+    rows.push({ label: '도감', subHtml: [['길의 끝', dexCount(), DEX_TOTAL], ['물건', thingCount(), THINGS.length], ['숨은 이야기', hidCount(), HID.length]].map(([k, n, all]) => `<span style="display:inline-block">${k} ${n} / ${all}</span>`).join(' · '), attr: 'data-act="dex"' });
     rows.push(SET_ROW);
     if (!FS_OK && !STANDALONE) st.innerHTML += FULL_HINT;
-    if (saved && saved.S && !saved.S.over) rows.unshift({ label: '이어서 간다', sub: `${saved.S.region} · ${korAge(saved.S.age)} 살 · 기력 ${saved.S.hp}`, attr: 'data-act="cont"' });
+    if (saved && saved.S && !saved.S.over) rows.unshift({ label: '이어서 가기', sub: `${saved.S.region} · ${korAge(saved.S.age)} 살 · 기력 ${saved.S.hp}`, attr: 'data-act="cont"' });
     ch.innerHTML = choiceRows(rows); place();
     return;
   }
   if (view === 'dex') {
-    st.innerHTML = dexView();
-    ch.innerHTML = choiceRows([{ label: '돌아간다', attr: 'data-act="title"' }]); place();
+    st.innerHTML = hidSel ? hidRead(hidSel) : dexView();
+    ch.innerHTML = choiceRows([hidSel ? { label: '도감으로 돌아가기', attr: 'data-act="hid"' } : { label: '돌아가기', attr: 'data-act="title"' }]); place();
     return;
   }
   if (view === 'ending') {
     const o = S.over;
+    if (!o.past) { pastSave(S); o.past = true; save(); }
     if (!o.dex) { dexRecord(o); o.dex = true; save(); }
     const src = endImg(o.id), img = src ? `<img class="art endimg${ART.end === 'bottom' ? ' after' : ''}${lateCls(src)}" src="${src}" alt="" decoding="sync">` : '';
     st.innerHTML = `${ART.end === 'top' ? img : ''}<h1>${esc(o.name)}</h1><p>${esc(o.line)}</p>${(glUsed = new Set(), talk(o.lines).map(t => `<p>${gl(t)}</p>`).join(''))}${ART.end === 'bottom' ? img : ''}`;
-    ch.innerHTML = choiceRows([{ label: '지나온 길을 돌아본다', attr: 'data-act="life"' }]); place();
+    ch.innerHTML = choiceRows([hasNews() ? { label: '새로 얻은 것 보기', attr: 'data-act="news"' } : LIFE_ROW]); place();
+    return;
+  }
+  if (view === 'news') {
+    st.innerHTML = newsHtml(); ch.innerHTML = choiceRows([LIFE_ROW]); place();
     return;
   }
   if (view === 'life') {
     const all = lifeView(S, true), list = lifeAll ? all : lifeView(S);
     st.innerHTML = lifeHtml(list);
-    const rows = [{ label: '크레딧', attr: 'data-act="credits"' }];
-    if (all.length > list.length || lifeAll) rows.push({ label: lifeAll ? '굵직한 일만 본다' : '작은 일까지 본다', sub: lifeAll ? '' : `길에서 있었던 일 ${all.length}가지`, attr: 'data-act="lifeall"' });
-    ch.innerHTML = choiceRows(rows); place();
+    const rows = [{ label: '길의 기록', attr: 'data-act="credits"' }];
+    if (all.length > list.length || lifeAll) rows.push({ label: lifeAll ? '굵직한 일만 보기' : '작은 일까지 보기', sub: lifeAll ? '' : `길에서 있었던 일 ${all.length}가지`, attr: 'data-act="lifeall"' });
+    ch.innerHTML = choiceRows(rows); place(); walkShow();
     return;
   }
   if (view === 'credits') {
-    st.innerHTML = `<h1>길의 기록</h1><ul class="list">${credits(S).map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
-    ch.innerHTML = choiceRows([{ label: '새 길을 나선다', attr: 'data-act="new"' }, { label: '엔딩 도감', attr: 'data-act="dex"' }]); place();
+    st.innerHTML = recordHtml(); recordShow();
+    ch.innerHTML = choiceRows([{ label: '새 길 나서기', attr: 'data-act="new"' }, { label: '그림 한 장으로 간직하기', attr: 'data-act="card"' }, { label: '도감', attr: 'data-act="dex"' }]); place();
     return;
   }
   // 플레이
   if (S.skillUp) {
-    st.innerHTML = `<img class="art cat" src="img/twoyears_c.jpg" alt=""><h2>두 해가 지났다</h2><p>길에서 몸에 붙은 것이 하나 있다. 가진 재주 가운데 하나를 고른다.</p>`;
-    ch.innerHTML = choiceRows(Object.keys(S.skills).map(k => ({ label: k, icon: skillIco(k), sub: `${S.skills[k]} → ${S.skills[k] + 1}`, attr: `data-skill="${esc(k)}"` }))) + MORE; place();
+    st.innerHTML = `<img class="art cat" src="img/twoyears_c.jpg" alt=""><h2>두 해가 지났습니다</h2><p>길에서 몸에 붙은 것이 하나 있습니다. 가진 재주 가운데 하나를 고르세요.</p>`;
+    ch.innerHTML = playRows(Object.keys(S.skills).map(k => ({ label: k, icon: skillIco(k), sub: `${S.skills[k]} → ${S.skills[k] + 1}`, attr: `data-skill="${esc(k)}"` }))); place();
     return;
   }
   if (!S.ev) startTurn(S);
@@ -935,9 +1680,9 @@ function render() {
   glUsed = new Set();
   let h = '', curSet = false;
   const mark = () => { if (curSet) return ''; curSet = true; return ' id="cur"'; };
-  const sk = SKETCH[ev.id], ci = sk || EV_IMG_AT[ev.id] ? null : catImg(ev.id);
+  const sk = SKETCH[ev.id], ci = sk || artAt(ev.id) ? null : catImg(ev.id);
   if (sk) h += `<img class="art sketch" src="img/${sk}.png" alt="">`; else if (ci) h += `<img class="art cat${lateCls(ci)}" src="${ci}" alt="" decoding="sync">`;
-  h += `<div class="dhead"><div class="date">${SEASONS[S.turn % 12].replace('·', ' · ')}</div><div class="orn"><i></i><b></b><i></i></div><div class="where">${intro ? '한양' : S.region} · ${korAge(S.age)} 살</div></div>`;
+  h += `<div class="dhead"><div class="date">${SEASONS[S.turn % 12].replace('·', ' · ')}</div><div class="orn"></div><div class="where">${intro ? '한양' : S.region} · ${korAge(S.age)} 살</div></div>`;
   if (S.notes.length && !intro) h += `<div class="notes">${S.notes.map(n => `<p class="note">${gl(n.text)}</p>${n.fx ? `<p class="fx">${fxHtml(n.fx)}</p>` : ''}`).join('')}${S.notes.some(n => n.text.includes('굶었다')) ? '<img class="hungry" src="img/hunger_c.png" alt="">' : ''}</div>`;
   if (ev.recap) h += `<div class="recap"><b>지난 이야기 · ${esc(ev.recap.name)}</b><span>${esc(ev.recap.text)}</span>${ev.recap.pick ? `<span class="pk">— ${esc(ev.recap.pick)}</span>` : ''}</div>`;
   // 한 이벤트 안에서는 본문 → 고른 선택지 → 결과 → 다음 장면이 아래로 이어지고, 새로 붙는 글은 한 글자씩 찍힌다
@@ -951,9 +1696,10 @@ function render() {
   if (ev.result) {
     const to = ev.result.to;
     const last = !(typeof to === 'number' || (to == null && ev.scene < card.scenes.length - 1));
-    const label = S.zeroCause === 'event' || S.zeroCause === 'sudden' ? '눈앞이 흐려진다' : to && to.ending ? '끝을 맺는다' : last ? (intro ? '고개를 내려간다' : '길을 계속 간다') : '계속';
+    const label = S.zeroCause === 'event' || S.zeroCause === 'sudden' ? '흐려지는 눈앞' : to && to.ending ? '끝맺기' : last ? (intro ? '고개 내려가기' : '길 계속 가기') : '계속';
+    if (last && ev.found) h += `<p class="found${shown.n < log.length ? ' ty' : ''}">숨은 이야기를 찾았습니다. 도감에 적어 둡니다. (${hidCount()} / ${HID.length})</p>`;
     rows = [{ label, attr: 'data-act="next"' }];
-    if (last && !intro && !S.zeroCause && !(to && to.ending)) rows.push({ label: S.region === ISLAND ? '배를 타고 뭍으로 떠난다' : '다른 도로 떠난다', attr: 'data-act="travel" data-how="next"' });
+    if (last && !intro && !S.zeroCause && !(to && to.ending)) rows.push({ label: S.region === ISLAND ? '배 타고 뭍으로 떠나기' : '다른 도로 떠나기', attr: 'data-act="travel" data-how="next"' });
   } else {
     const nw = shown.body !== ev.scene, ty = nw ? ' ty' : '';
     if (log.length) h += `<div class="sep${ty}" aria-hidden="true"${nw ? mark() : ''}>· · ·</div>`;
@@ -961,12 +1707,12 @@ function render() {
     shown.body = ev.scene;
     const cs = choiceView(S, ev.id, ev.scene, ev.path).filter(c => !c.hidden);
     rows = cs.map(c => ({ label: c.label, subHtml: condHtml(c.conds), attr: c.enabled ? `data-no="${c.no}"` : 'disabled' }));
-    if (!cs.some(c => c.enabled)) rows.push({ label: '본문만 보고 넘어간다', attr: 'data-act="skip"' }, { label: S.region === ISLAND ? '배를 타고 뭍으로 떠난다' : '다른 도로 떠난다', attr: 'data-act="travel" data-how="skip"' });
+    if (!cs.some(c => c.enabled)) rows.push({ label: '본문만 보고 넘어가기', attr: 'data-act="skip"' }, { label: S.region === ISLAND ? '배 타고 뭍으로 떠나기' : '다른 도로 떠나기', attr: 'data-act="travel" data-how="skip"' });
   }
   shown.n = log.length;
   st.innerHTML = h;
   fitDate();
-  ch.innerHTML = choiceRows(rows) + MORE;
+  ch.innerHTML = playRows(rows);
   typeOut();
 }
 
@@ -1027,33 +1773,94 @@ function typeOut() {
 }
 
 // 지나온 길(연보): 나이·도가 앞줄과 같으면 다시 적지 않는다. 그 일에 전용 삽화가 있으면 작게 붙인다. 마지막 줄은 엔딩
+const LIFE_ROW = { label: '지나온 길 돌아보기', attr: 'data-act="life"' };
+// 새로 얻은 것: 길의 끝 → 새로 얻은 것 → 지나온 길. 새로 적힌 것이 없으면 건너뛴다
+function hasNews() { const f = S.fresh; return !!f && !!(f.end || f.hid.length || f.things.length); }
+function newsHtml() {
+  const f = S.fresh, head = (k, n, now, all) => `<h2 class="dexg">${k}<small>${now - n} → ${now} / ${all}</small></h2>`;
+  const row = (src, name, line) => `<div class="dex"><img src="${src}" alt=""><div><b>${esc(name)}</b><p>${esc(line)}</p></div></div>`;
+  return '<h1>새로 얻은 것</h1><p class="note">이번 길에서 도감에 처음 적힌 것들입니다.</p>'
+    + (f.end ? head('길의 끝', 1, dexCount(), DEX_TOTAL) + row(endImg(f.end), endName(f.end), META[f.end].end.line) : '')
+    + (f.hid.length ? head('숨은 이야기', f.hid.length, hidCount(), HID.length) + f.hid.map(id => row(catImg(id), EV[id].name, META[id].line)).join('') : '')
+    + (f.things.length ? head('물건', f.things.length, thingCount(), THINGS.length) + `<div class="things">${f.things.map(thingBtn).join('')}</div>` : '');
+}
 let lifeAll = false;
+// 작은 일을 끼우거나 뺄 때, 화면 맨 위에 보이던 굵직한 일을 제자리에 붙잡아 둔다
+function lifeToggle() {
+  const box = $('scroll'), y = box.getBoundingClientRect().top, main = new Set(lifeView(S).map(x => x.text)); main.add(S.over.line);
+  const ps = () => [...box.querySelectorAll('.life p')], at = p => p.getBoundingClientRect().top;
+  const k = ps().find(p => at(p) >= y && main.has(p.textContent)), text = k && k.textContent, was = k && at(k), same = k && ps().filter(p => p.textContent === text).indexOf(k), head = box.scrollTop < 1;
+  lifeAll = !lifeAll; render(); if (!k || head) { top(); return; }
+  const now = ps().filter(p => p.textContent === text)[same]; if (now) box.scrollTop += at(now) - was;
+}
 function lifeHtml(list) {
   const o = S.over; let prev = null;
   const row = (age, region, text, src, cls) => {
     const w = `${korAge(age)} 살${region ? ' · ' + region : ''}`, head = w === prev || (!region && prev && prev.startsWith(w)) ? '' : `<small>${esc(w)}</small>`; if (head) prev = w;
     return `<li class="${cls}"><div>${head}<p>${esc(text)}</p></div>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}</li>`;
   };
-  return `<h1>지나온 길</h1><ol class="life">${list.map(x => row(x.age, x.region, x.text, x.ev && ownImg(x.ev), '')).join('')}${row(o.endAge, S.region, o.line, endImg(o.id), 'fin')}</ol>`;
+  return `<h1>지나온 길</h1>${walkHtml(S)}<ol class="life">${list.map(x => row(x.age, x.region, x.text, x.ev && ownImg(x.ev), '')).join('')}${row(o.endAge, S.region, o.line, endImg(o.id), 'fin')}</ol>`;
+}
+
+// 길의 기록: 한 판을 돌아보는 두루마리. 묶음마다 내려 읽을 때 천천히 나타난다(화면_규칙 5-2-1)
+function recordHtml() {
+  const s = S, o = s.over, src = endImg(o.id), bag = bagList(s), top = Math.max(0, ...Object.values(s.skills));
+  const part = (k, h) => h ? `<section><small>${k}</small>${h}</section>` : '', line = t => `<p>${esc(t)}</p>`;
+  const years = ['열다섯에 길을 떠남', ...(o.auto ? [] : [`${korNum(o.endAge)}에 ${o.verb}`]), `${korNum(o.auto ? o.endAge : o.diedAge)}에 생을 마침`];
+  const goal = GOALS.find(g => has(s, g)), fac = FACTION_MARKS.filter(f => has(s, f));
+  const old = partyOf(s).some(p => p.name === '이쁜이' && Math.floor((s.turn - partyMet(s, p).turn) / 12) >= 7) || PARTY_CREDITS.some(c => has(s, c.mark) && c.text.startsWith('이쁜이'));
+  const mates = [...partyOf(s).map(p => p.credit), ...PARTY_CREDITS.filter(c => has(s, c.mark)).map(c => c.text)].map(t => {
+    const [n, how] = t.split(' — '); return `<div>${FACE[n] ? `<img src="img/face_${n === '이쁜이' && old ? 'ip2' : FACE[n]}_c.webp" alt="">` : ''}<b>${esc(n)}</b>${esc(how || '')}</div>`;
+  });
+  return `<div class="record">${src ? `<img class="top" src="${src}" alt="">` : ''}<section${src ? '' : ' class="bare"'}><h1>${esc(s.name)}</h1><span>${esc(s.who)}</span></section>`
+    + part('걸어온 해', years.map(line).join(''))
+    + part('길의 끝', `<h2>${esc(o.name)}</h2>` + o.line.split(/(?<=\.) /).map(line).join(''))
+    + part('마음에 품은 일', goal ? line(GOAL_CREDIT[goal]) : '')
+    + part('얽힌 무리', fac.length ? line(fac.join(', ')) : '')
+    + part('함께 걸은 이', mates.length ? `<div class="mates">${mates.join('')}</div>` : '')
+    + part('봇짐에 남은 것', bag.length ? `<div class="things">${bag.map(thingBtn).join('')}</div>` : '')
+    + part('명성', line(fameGrade(s)))
+    + part('가장 높은 재주', top > 0 ? line(Object.keys(s.skills).filter(k => s.skills[k] === top).map(k => `${k} ${top}`).join(', ')) : '') + '</div>';
+}
+function recordShow() {
+  const list = document.querySelectorAll('.record section');
+  if (!window.IntersectionObserver || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('wait'); io.unobserve(e.target); } }), { root: $('scroll'), rootMargin: '0px 0px -8% 0px' });
+  list.forEach(e => { e.classList.add('wait'); io.observe(e); });
+}
+
+// 일행 탭: 얼굴, 만난 때, 모습 한 줄, 함께한 일(가장 최근 것 하나, 누르면 모두)
+const FACE = { '누렁이': 'nr', '돌쇠': 'ds', '황 노인': 'hw', '이쁜이': 'ip', '묵재': 'mj', '뚝보': 'dd' };
+// 이쁜이는 일곱 살쯤에 만나므로, 일곱 해가 지나면 자란 얼굴로 바뀐다
+const openMate = new Set(); // 함께한 일을 모두 펼친 일행
+function partyHtml() {
+  return partyOf(S).map(p => {
+    const m = partyMet(S, p), all = partyDeeds(S, p).reverse(), open = openMate.has(p.name), y = S.age - m.age;
+    const deed = e => { const src = ownImg(e.id); return `<li><div><b>${esc(EV[e.id].name)}</b><small>${korAge(e.age)} 살${e.region ? ' · ' + esc(e.region) : ''}</small>${e.pick ? `<small>— ${esc(e.pick)}</small>` : ''}</div>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}</li>`; };
+    return `<div class="mate"><div class="who"><img src="img/face_${p.name === '이쁜이' && y >= 7 ? 'ip2' : FACE[p.name]}_c.webp" alt=""><div><b>${esc(p.name)}</b><small>${korAge(m.age)} 살에 ${m.region ? esc(m.region) + '에서 ' : ''}만남</small><small>${y > 0 ? `함께 걸은 지 ${korAge(y)} 해` : '올해부터 함께 걸음'}</small></div></div>
+      <p>${esc(p.look)}</p>${all.length ? `<ul class="did">${deed(all[0])}</ul>` : ''}${all.length > 1 ? `<button class="lnk" type="button" data-mate="${esc(p.name)}" aria-expanded="${open}">${open ? '접기' : `함께한 일 ${all.length}가지 모두 보기`}</button>` : ''}${open ? `<ul class="did rest">${all.slice(1).map(deed).join('')}</ul>` : ''}</div>`;
+  }).join('') + '<p class="hint">일행도 끼니마다 행량을 하나씩 먹습니다. 길에서 먹을 것을 얻을 때도 하나마다 한 끼씩 더 얻습니다. 다 같이 먹을 만큼 없으면 나눠 먹고 내가 굶습니다.</p>';
 }
 
 // 사연 탭: 이야기 줄기마다 초롱(켬·끔)과 최근 한 줄. 이름을 누르면 지나온 일이 차례로 펼쳐진다. 남은 단계는 그리지 않는다
-let openTrail = null; // 펼친 줄기 이름
+const openTrail = new Set(); // 펼친 줄기 이름
+let trailDots = {}; // 이번에 창을 연 동안 새 글 점을 그대로 둘 줄기(점이 사라지며 이름이 밀리지 않게)
 function lamp(on) { return `<img class="lamp ${on ? 'on' : 'off'}" src="img/i_lamp_${on ? 'on' : 'off2'}_c.png" alt="">`; }
 function trailNew() { return !!(S && S.trail && Object.keys(S.trail.fresh).length); }
 function trailHtml() {
   const list = trailView(S);
-  if (S.trail) S.trail.fresh = {}; // 한 번 보면 새 글 점이 사라진다
-  if (!list.length) return '<p class="hint">아직 적을 것이 없다. 길에서 맺은 일이 이어지면 여기에 적힌다.</p>';
+  if (S.trail) Object.assign(trailDots, S.trail.fresh), S.trail.fresh = {}; // 한 번 보면 새 글 점이 사라진다
+  if (!list.length) return '<p class="hint">아직 적을 것이 없습니다. 길에서 맺은 일이 이어지면 여기에 적힙니다.</p>';
   // 초롱을 누르면 그 단계에 있던 일이 글 자리에 보인다. 다시 누르면 가장 최근 일로 돌아간다
   const row = c => {
-    const open = openTrail === c.name, cls = `ln${c.done ? ' done' : ''}${c.fresh ? ' new' : ''}`;
-    const name = `<button type="button" class="nm" data-open="${esc(c.name)}" aria-expanded="${open}"><b>${esc(c.name)}</b><i>${open ? '접기' : '펼치기'}</i></button>`;
-    if (open) return `<div class="${cls} open"><div class="hd">${name}</div><ol class="steps">${c.steps.map(x => `<li${x.on != null ? '' : ' class="dim"'}><span class="lp">${x.on != null ? lamp(x.on) : ''}</span><div><small>${korAge(x.age)} 살${x.region ? ' · ' + esc(x.region) : ''}</small><p>${esc(x.text)}</p>${x.pick ? `<p class="pk">— ${esc(x.pick)}</p>` : ''}</div></li>`).join('')}</ol></div>`;
-    const pi = lampPick && lampPick.name === c.name && c.lamps[lampPick.i] ? lampPick.i : -1;
-    const shown = pi >= 0 ? c.lamps[pi] : c;
-    const btns = c.lamps.map((l, i) => `<button type="button" class="lampbtn${i === pi ? ' pick' : ''}" data-lamp="${i}" data-chain="${esc(c.name)}" aria-label="${i + 1}번째 초롱${l.on ? '' : ' (꺼짐)'}" aria-pressed="${i === pi}">${lamp(l.on)}</button>`).join('');
-    return `<div class="${cls}${pi >= 0 ? ' picked' : ''}"><div class="hd">${name}<span class="lamps">${btns}</span></div><p>${pi >= 0 ? `<span class="nth">${pi ? korNum(pi + 1).replace(/하나$/, '한') : '첫'}째 초롱</span>` : ''}${esc(shown.text)}</p><small>${korAge(shown.age)} 살${shown.region ? ' · ' + esc(shown.region) : ''}</small></div>`;
+    const lit = c.steps.filter(x => x.on != null), pi = lampPick && lampPick.name === c.name && lit[lampPick.i] ? lampPick.i : -1;
+    // 접었을 때 보이던 글은 펼쳐도 제자리에 두고, 나머지 일을 그 아래에 최근 것부터 붙인다
+    const shown = pi >= 0 ? lit[pi] : c.steps[c.steps.length - 1], rest = c.steps.filter(x => x !== shown).reverse(), more = rest.length > 0 || !!shown.pick;
+    const open = more && openTrail.has(c.name), when = (x, pre = '') => `<small>${pre}${korAge(x.age)} 살${x.region ? ' · ' + esc(x.region) : ''}</small>`, pick = x => x.pick ? `<p class="pk">— ${esc(x.pick)}</p>` : '';
+    const name = more ? `<button type="button" class="nm" data-open="${esc(c.name)}" aria-expanded="${open}"><b>${esc(c.name)}</b><i>${open ? '접기' : '펼치기'}</i></button>` : `<span class="nm"><b>${esc(c.name)}</b></span>`;
+    const btns = lit.map((l, i) => `<button type="button" class="lampbtn${i === pi ? ' pick' : ''}" data-lamp="${i}" data-chain="${esc(c.name)}" aria-label="${i + 1}번째 초롱${l.on ? '' : ' (꺼짐)'}" aria-pressed="${i === pi}">${lamp(l.on)}</button>`).join('');
+    const steps = open ? pick(shown) + (rest.length ? `<ol class="steps">${rest.map(x => `<li${x.on != null ? '' : ' class="dim"'}><span class="lp">${x.on != null ? lamp(x.on) : ''}</span><div>${when(x)}<p>${esc(x.text)}</p>${pick(x)}</div></li>`).join('')}</ol>` : '') : '';
+    return `<div class="ln${c.done ? ' done' : ''}${trailDots[c.name] ? ' new' : ''}${pi >= 0 ? ' picked' : ''}${open ? ' open' : ''}"><div class="hd">${name}<span class="lamps">${btns}</span></div><p>${esc(shown.text)}</p>${when(shown, pi >= 0 ? `<span class="nth">${pi ? korNum(pi + 1).replace(/하나$/, '한') : '첫'}째 초롱</span> · ` : '')}${steps}</div>`;
   };
   // 엔딩으로 이어지는 줄기(사연.md의 '(큰 이야기)')는 끝나도 맨 위 칸에 남는다
   const main = list.filter(c => c.main), on = list.filter(c => !c.main && !c.done), off = list.filter(c => !c.main && c.done);
@@ -1062,52 +1869,64 @@ function trailHtml() {
 
 // 재주 쓰는 곳 (게임_규칙 2-5 표)
 const SKILL_USE = {
-  글: '서찰과 방문, 관아 문서를 읽고 서원에 드나든다. 대필과 훈장 삯이 는다.',
-  예법: '양반과 관리 앞에서 처신하고 정체를 숨긴다. 잔치와 서원의 대접이 는다.',
-  셈: '장부 속임수를 알아챈다. 흥정과 장사 벌이가 는다.',
-  말솜씨: '남을 설득하고 위기를 넘기고 이야기판에 선다. 얻어먹기와 놀이판 벌이가 는다.',
-  눈치: '포졸과 추노꾼, 사기꾼을 알아챈다. 소문을 더 얻고 피해를 줄인다.',
-  몸놀림: '싸우고 달아나고 험한 산길을 넘는다. 싸움에서 덜 다친다.',
-  막일: '짐꾼과 뱃짐, 추수 품을 판다. 품삯이 늘고 기력을 덜 쓴다.',
-  손재주: '짚신을 삼고 연장을 고친다. 만든 물건 값이 오른다.',
-  약초: '산에서 약초를 캐고 병을 돌본다. 캐는 양이 는다.',
-  물일: '배를 타고 갯벌과 바다에서 일한다. 수확이 는다.',
-  길눈: '길을 잃지 않고 지름길과 눈길을 찾는다. 길에서 사고가 준다.',
-  사냥: '짐승을 쫓고 덫을 놓고 호랑이를 만났을 때 쓴다. 행량과 모피를 더 얻는다.',
-  요리: '주막 일을 하고 잔치 음식을 만든다. 행량을 아끼고 국밥을 판다.',
-  기연: '무당과 서낭, 산신 같은 신기한 일에 닿는다. 뜻밖의 덤이 붙을 때가 있다.',
-  소리: '노래와 장단으로 굿판과 놀이판에 선다. 놀이판 벌이와 명성이 는다.',
-  그림: '그림을 그려 팔고 장승과 탈, 부적 밑그림을 그린다. 그림 값이 오른다.',
-  길들이기: '소와 말, 나귀를 고르고 다룬다. 거간 삯이 는다.',
-  침술: '침과 뜸으로 앓는 사람을 돌본다. 치료 삯이 는다.',
-  활: '활터에 서고 짐승을 쏘고 길에서 몸을 지킨다. 사냥감과 내기 벌이가 는다.',
-  씨름: '씨름판과 힘겨루기에 나선다. 상과 명성이 는다.',
-  외국말: '왜관과 역관 일을 하고 말이 안 통하는 사람과 말을 튼다. 말 옮기는 삯이 는다.',
-  술빚기: '누룩을 디디고 술을 거른다. 술값과 잔치 대접이 는다.',
+  글: '서찰과 방문, 관아 문서를 읽고 서원에 드나듭니다. 대필과 훈장 삯이 늘어납니다.',
+  예법: '양반과 관리 앞에서 처신하고 정체를 숨깁니다. 잔치와 서원의 대접이 늘어납니다.',
+  셈: '장부 속임수를 알아챕니다. 흥정과 장사 벌이가 늘어납니다.',
+  말솜씨: '남을 설득하고 위기를 넘기고 이야기판에 섭니다. 얻어먹기와 놀이판 벌이가 늘어납니다.',
+  눈치: '포졸과 추노꾼, 사기꾼을 알아챕니다. 소문을 더 얻고 피해를 줄입니다.',
+  몸놀림: '싸우고 달아나고 험한 산길을 넘습니다. 싸움에서 덜 다칩니다.',
+  막일: '짐꾼과 뱃짐, 추수 품을 팝니다. 품삯이 늘고 기력을 덜 씁니다.',
+  손재주: '짚신을 삼고 연장을 고칩니다. 만든 물건 값이 오릅니다.',
+  약초: '산에서 약초를 캐고 병을 돌봅니다. 캐는 양이 늘어납니다.',
+  물일: '배를 타고 갯벌과 바다에서 일합니다. 수확이 늘어납니다.',
+  길눈: '길을 잃지 않고 지름길과 눈길을 찾습니다. 길에서 사고가 줄어듭니다.',
+  사냥: '짐승을 쫓고 덫을 놓고 호랑이를 만났을 때 씁니다. 행량과 모피를 더 얻습니다.',
+  요리: '주막 일을 하고 잔치 음식을 만듭니다. 행량을 아끼고 국밥을 팝니다.',
+  기연: '무당과 서낭, 산신 같은 신기한 일에 닿습니다. 뜻밖의 덤이 붙을 때가 있습니다.',
+  소리: '노래와 장단으로 굿판과 놀이판에 섭니다. 놀이판 벌이와 명성이 늘어납니다.',
+  그림: '그림을 그려 팔고 장승과 탈, 부적 밑그림을 그립니다. 그림 값이 오릅니다.',
+  길들이기: '소와 말, 나귀를 고르고 다룹니다. 거간 삯이 늘어납니다.',
+  침술: '침과 뜸으로 앓는 사람을 돌봅니다. 치료 삯이 늘어납니다.',
+  활: '활터에 서고 짐승을 쏘고 길에서 몸을 지킵니다. 사냥감과 내기 벌이가 늘어납니다.',
+  씨름: '씨름판과 힘겨루기에 나섭니다. 상과 명성이 늘어납니다.',
+  외국말: '왜관과 역관 일을 하고 말이 안 통하는 사람과 말을 틉니다. 말 옮기는 삯이 늘어납니다.',
+  술빚기: '누룩을 디디고 술을 거릅니다. 술값과 잔치 대접이 늘어납니다.',
 };
-let useSel = null, goSel = null;
+const useOpen = new Set(); // 쓰는 곳을 편 재주
+let goSel = null;
+const volRow = k => { const n = SET[k], name = k === 'bgm' ? '배경음' : '효과음', b = (d, t, off) => `<button type="button" data-vol="${k}" data-d="${d}" aria-label="${name} ${t}" ${off ? 'disabled' : ''}>${t}</button>`;
+  return `<div class="setrow vol" data-row="${k}"><b>${name}</b><div class="seg" role="group" aria-label="${name}">${b(-1, '줄이기', !n)}<span role="status"><i aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<u${i <= n ? ' class="on"' : ''}></u>`).join('')}</i>${VOLS[n]}</span>${b(1, '키우기', n === 5)}</div></div>`; };
+// 한 단계 줄이거나 키운다. 창을 다시 그리지 않고 그 줄만 바꾼다
+function volStep(k, d) {
+  setOpt(k, Math.max(0, Math.min(5, SET[k] + d))); if (k === 'bgm') { try { localStorage.setItem(SOUND_KEY, SET.bgm ? 'on' : 'off'); } catch (e) {} bgmUnlocked = true; if (SET.bgm) bgmPlay(); else bgmPause(); } else sfxOpen();
+  const row = document.querySelector(`.setrow[data-row="${k}"]`); if (!row) return; row.outerHTML = volRow(k);
+  const now = document.querySelector(`.setrow[data-row="${k}"]`), b = now.querySelector(`[data-d="${d}"]:not([disabled])`) || now.querySelector('button:not([disabled])'); b.focus({ focusVisible: false, preventScroll: true });
+}
 function setHtml() {
   const seg = (k, name, opts) => `<div class="setrow"><b>${name}</b><div class="seg" role="group" aria-label="${name}">${Object.entries(opts).map(([v, [t]]) => `<button type="button" data-set="${k}" data-val="${v}" aria-pressed="${SET[k] === v}">${t}</button>`).join('')}</div></div>`;
-  const snd = (on, name) => `<button type="button" data-act="sound" data-on="${on ? 1 : 0}" aria-pressed="${soundOn === on}">${name}</button>`;
   return `<div class="top"><span>설정</span><button class="x" type="button" data-close>닫기</button></div>` +
-    seg('size', '글자 크기', SIZES) + seg('speed', '글 찍히는 속도', SPEEDS) + '<p class="hint">찍히는 동안 글을 누르면 남은 글이 바로 다 보인다.</p>' +
-    `<div class="setrow"><b>배경음</b><div class="seg" role="group" aria-label="배경음">${snd(true, '켜기')}${snd(false, '끄기')}</div></div>` +
-    (FS_OK ? `<button class="x full" type="button" data-act="full">${fullRow().label}</button>` : STANDALONE ? '' : FULL_HINT);
+    seg('size', '글자 크기', SIZES) + seg('speed', '글 찍히는 속도', SPEEDS) + '<p class="hint">찍히는 동안 글을 누르면 남은 글이 바로 다 보입니다.</p>' + seg('look', '화면', LOOKS) +
+    seg('talk', '대사 말투', TALKS) + '<p class="hint">사투리로 두면 대사 끝의 「뜻」을 눌러 표준말을 볼 수 있습니다.</p>' +
+    volRow('bgm') + volRow('sfx') +
+    (FS_OK ? `<button class="x full" type="button" data-act="full">${fullRow().label}</button>` : STANDALONE ? '' : FULL_HINT) +
+    (view === 'title' ? '' : `<div class="sidefoot"><button class="x full" type="button" data-act="title">첫 화면으로</button>${S && !S.over ? '<p class="hint">걷던 길은 그대로 남습니다. 첫 화면에서 「이어서 가기」를 누르면 여기부터 이어집니다.</p>' : ''}</div>`);
 }
 // 가운데 창: 갈 곳 고르기(go), 새로 시작 확인(renew)
 function sheetHtml() {
   let h;
-  if (panel === 'go') {
+  if (panel === 'thing') h = thingHtml();
+  else if (panel === 'card') h = cardHtml();
+  else if (panel === 'go') {
     const ways = travelList(S), way = r => ways.find(w => w.r === r), sel = way(goSel), sea = S.region === ISLAND;
     const calls = r => [...new Set(waitingStories(S).filter(w => w.region === r).map(w => w.name))]; // 그 도에서 나를 기다리는 이야기
-    const under = r => r === S.region ? '지금 여기' : r === ISLAND ? (way(r) ? (way(r).fare ? `뱃삯 ${way(r).fare}닢` : '뱃삯 없음') : '전라에서 배로') : calls(r).length ? '나를 찾는다' : '';
+    const under = r => r === S.region ? '지금 여기' : r === ISLAND ? (way(r) ? (way(r).fare ? `뱃삯 ${way(r).fare}닢` : '뱃삯 없음') : '전라에서 배로') : calls(r).length ? '나를 찾음' : '';
     h = `<h2>어디로 떠날까</h2>${mapHtml(r => `<span>${under(r)}</span>`, r => way(r) && way(r).ok ? `data-pick="${r}" aria-pressed="${goSel === r}"` : 'disabled')}
-      <p>${sel ? `<b>${goSel}</b> · 명성 ${S.fame[goSel] || 0}${sel.by ? ' · ' + sel.by : ''}${calls(goSel).map(n => ` · ${n}에서 찾는다`).join('')}` : sea ? '섬에서는 전라로 가는 배만 뜬다.' : '지도에서 갈 도를 누른다.'}</p>
-      <div class="acts"><button class="x" type="button" data-close>머문다</button><button class="x go" type="button" ${sel ? `data-go="${goSel}"` : 'disabled'}>${sel ? goSel + (goSel === ISLAND || sea ? '로 배를 탄다' : ' 땅으로 떠난다') : '떠난다'}</button></div>`;
+      <p>${sel ? `<b>${goSel}</b> · 명성 ${S.fame[goSel] || 0}${sel.by ? ' · ' + sel.by : ''}${calls(goSel).map(n => ` · ${n}에서 찾음`).join('')}` : sea ? '섬에서는 전라로 가는 배만 뜹니다.' : '지도에서 갈 도를 누르세요.'}</p><p class="via">${roadLine(goSel)}</p>
+      <div class="acts"><button class="x" type="button" data-close>머물기</button><button class="x go" type="button" ${sel ? `data-go="${goSel}"` : 'disabled'}>${sel ? goSel + (goSel === ISLAND || sea ? '로 배 타기' : ' 땅으로 떠나기') : '떠나기'}</button></div>`;
   } else {
     const s = load().S;
-    h = `<h2>새로 시작할까</h2><p>걷고 있던 길이 있다. <b>${s.region} · ${korAge(s.age)} 살 · 기력 ${s.hp}</b><br>새로 시작하면 이 길은 지워지고 되돌릴 수 없다. 엔딩 도감은 그대로 남는다.</p>
-      <div class="acts"><button class="x" type="button" data-close>그만둔다</button><button class="x go" type="button" data-act="renew">지우고 새로 나선다</button></div>`;
+    h = `<h2>새로 시작할까</h2><p>걷고 있던 길이 있습니다. <b>${s.region} · ${korAge(s.age)} 살 · 기력 ${s.hp}</b><br>새로 시작하면 이 길은 지워지고 되돌릴 수 없습니다. 도감은 그대로 남습니다.</p>
+      <div class="acts"><button class="x" type="button" data-close>그만두기</button><button class="x go" type="button" data-act="renew">지우고 새로 나서기</button></div>`;
   }
   return `<button class="shade" type="button" aria-label="창 닫기" data-close></button><div class="sheet ${panel}" role="dialog" aria-modal="true">${h}</div>`;
 }
@@ -1116,39 +1935,58 @@ function renderPanel() {
   const p = $('panel');
   if (!panel) { p.innerHTML = ''; return; }
   let body = '';
-  if (panel === 'go' || panel === 'renew') { p.innerHTML = sheetHtml(); return; }
-  if (panel === 'set') {
+  if (panel === 'go' || panel === 'renew' || panel === 'thing' || panel === 'card') { p.innerHTML = sheetHtml(); if (panel === 'go') roadShow(goSel); if (panel === 'card') cardShow(); return; }
+  if (panel === 'past') {
+    body = prevHtml();
+  } else if (panel === 'set') {
     body = setHtml();
   } else if (panel === 'skill') {
     const ks = Object.keys(S.skills).sort((a, b) => S.skills[b] - S.skills[a]);
     body = `<div class="top"><span>재주</span><button class="x" type="button" data-close>닫기</button></div>` +
-      (ks.length ? ks.map(k => `<button class="row skrow" type="button" data-use="${esc(k)}" aria-expanded="${useSel === k}"><span class="nm">${skillIco(k)}${esc(k)}</span><span>${S.skills[k]}</span></button>${useSel === k ? `<p class="use">${esc(SKILL_USE[k] || '')}</p>` : ''}`).join('') : '<p class="hint">아직 익힌 재주가 없다.</p>') +
-      `<p class="hint">재주를 누르면 쓰는 곳이 나온다. 재주는 선택지를 열고 결과를 늘린다. 두 해마다 하나를 올린다.</p>`;
+      (ks.length ? ks.map(k => `<button class="row skrow" type="button" data-use="${esc(k)}" aria-expanded="${useOpen.has(k)}"><span class="nm">${skillIco(k)}${esc(k)}</span><span>${S.skills[k]}</span></button>${useOpen.has(k) ? `<p class="use">${esc(SKILL_USE[k] || '')}</p>` : ''}`).join('') : '<p class="hint">아직 익힌 재주가 없습니다.</p>') +
+      `<p class="hint">재주를 누르면 쓰는 곳이 나옵니다. 재주는 선택지를 열고 결과를 늘립니다. 두 해마다 하나를 올립니다.</p>`;
   } else if (panel === 'bag') {
     body = `<div class="top"><span>${{ bag: '봇짐', party: '일행', trail: '사연' }[tab]}</span><button class="x" type="button" data-close>닫기</button></div>
       <div class="tabs"><button type="button" data-tab="bag" class="${tab === 'bag' ? 'on' : ''}">봇짐</button><button type="button" data-tab="party" class="${tab === 'party' ? 'on' : ''}">일행${partyOf(S).length ? ' ' + partyOf(S).length : ''}</button><button type="button" data-tab="trail" class="${tab === 'trail' ? 'on' : ''}">사연${tab !== 'trail' && trailNew() ? '<span class="newdot"></span>' : ''}</button></div>` +
-      (tab === 'trail' ? trailHtml() : tab === 'bag' ? (bagList(S).length ? bagList(S).map(k => `<div class="item"><div class="in"><span>${esc(k)}</span>${S.bag[k] > 1 ? `<span class="n">${S.bag[k]}개</span>` : ''}</div><p class="hint">${esc(itemDesc(k))}</p></div>`).join('') + `<p class="hint">길에서 얻은 물건이 여기에 모인다. 엽전과 행량은 위쪽에서 따로 셈한다.</p>` : `<p class="hint">아직 빈 봇짐이다. 엽전과 행량은 위쪽에서 따로 셈한다.</p>`) : (partyOf(S).length ? partyOf(S).map(p => `<div class="row"><span class="nm">${esc(p.name)}</span></div><p class="hint" style="margin-top:-6px">${esc(p.look)}</p>`).join('') + `<p class="hint">일행도 끼니마다 행량을 하나씩 먹는다. 길에서 먹을 것을 얻을 때도 하나마다 한 끼씩 더 얻는다. 다 같이 먹을 만큼 없으면 나눠 먹고 내가 굶는다.</p>` : `<p class="hint">아직 혼자다. 길에서 만난 사람이 함께 걸으면 여기에 모인다.</p>`)) +
+      (tab === 'trail' ? trailHtml() : tab === 'bag' ? (bagList(S).length ? bagList(S).map(k => `<div class="item${thingImg(k) ? ' pic' : ''}">${thingImg(k) ? `<button type="button" data-thing="${esc(k)}" aria-label="${esc(k)} 크게 보기"><img src="${thingImg(k)}" alt=""></button>` : ''}<div class="in"><span>${esc(k)}</span>${S.bag[k] > 1 ? `<span class="n">${S.bag[k]}개</span>` : ''}</div><p class="hint">${esc(itemDesc(k, S))}${itemHint(k, S) ? `<span class="clue">${esc(itemHint(k, S))}</span>` : ''}</p></div>`).join('') + `<p class="hint">길에서 얻은 물건이 여기에 모입니다. 엽전과 행량은 위쪽에서 따로 셈합니다.</p>` : `<p class="hint">아직 빈 봇짐입니다. 엽전과 행량은 위쪽에서 따로 셈합니다.</p>`) : (partyOf(S).length ? partyHtml() : `<p class="hint">아직 혼자입니다. 길에서 만난 사람이 함께 걸으면 여기에 모입니다.</p>`)) +
+      (tab === 'bag' && bagHint() ? `<p class="hint"><span class="clue">${bagHint()}</span></p>` : '') +
       '<div class="sidefoot"><button class="x full" type="button" data-panel="set">설정</button></div>';
   } else if (panel === 'dev') {
     const marks = S ? Object.entries(S.marks).map(([k, m]) => `${k}${m.exp == null ? ' (영구)' : ` (~${m.exp}턴)`}`).join(', ') || '없음' : '-';
     const res = S ? S.reserves.map(r => `${r.id} @${r.due}`).join(', ') || '없음' : '-';
     body = `<div class="top"><span>시험 도구</span><button class="x" type="button" data-close>닫기</button></div><div class="dev">
-      <p class="hint">실제 게임에는 없는 시험용 창이다.</p>` + (S ? `
+      <p class="hint">실제 게임에는 없는 시험용 창입니다.</p>` + (S ? `
       <p>턴 ${S.turn} · ${S.age}세 · 기력 ${S.hp} · 굶은 턴 ${S.starve}<br>표식: <code>${esc(marks)}</code><br>예약: <code>${esc(res)}</code><br>이번 이벤트: <code>${S.ev ? esc(S.ev.id + ' (' + S.ev.how + ')') : '-'}</code></p>
       <div><button type="button" data-dev="coin">엽전 +5</button><button type="button" data-dev="food">행량 +5</button><button type="button" data-dev="hp-">기력 −10</button><button type="button" data-dev="hp+">기력 +10</button><button type="button" data-dev="fame">한양 명성 +10</button><button type="button" data-dev="year">열 해 건너뛰기</button></div>
       <label for="pick">이벤트 바로 열기</label><select id="pick">${Object.keys(EV).map(id => `<option>${esc(id)}</option>`).join('')}</select>
-      <button type="button" data-dev="open">열기</button>` : '<p>게임을 시작하면 쓸 수 있다.</p>') + `</div>`;
+      <button type="button" data-dev="open">열기</button>` : '<p>게임을 시작하면 쓸 수 있습니다.</p>') + `</div>`;
   }
-  p.innerHTML = `<button class="shade" type="button" aria-label="창 닫기" data-close></button><aside class="side" role="dialog" aria-label="창">${body}</aside>`;
+  p.innerHTML = `<button class="shade" type="button" aria-label="창 닫기" data-close></button><aside class="side ${panel}${panel === 'bag' && tab === 'party' ? ' wide' : ''}" role="dialog" aria-label="창">${body}</aside>`;
 }
 
+// 창 안에서 펼치고 접기: 여러 개를 함께 펴 둘 수 있고, 누른 줄과 그 위는 화면에서 움직이지 않는다(화면_규칙 3-0-1)
+function foldAll() { lampPick = null; trailDots = {}; [openTrail, openMate, useOpen].forEach(x => x.clear()); }
+function fold(set, k, btn) { if (!set.delete(k)) set.add(k); refold(btn); }
+function refold(btn) {
+  const old = document.querySelector('.side'), at = old.scrollTop, d = { ...btn.dataset }, had = {};
+  const src = i => i.getAttribute('src'); // 이미 떠 있는 그림은 그대로 옮겨 쓴다. 새로 만들면 잠깐 비어 번쩍인다
+  old.querySelectorAll('img').forEach(i => (had[src(i)] = had[src(i)] || []).push(i)); renderPanel();
+  const side = document.querySelector('.side');
+  side.querySelectorAll('img').forEach(i => { const k = (had[src(i)] || []).shift(); if (k && k.className === i.className) i.replaceWith(k); });
+  side.scrollTop = at;
+  if (side.scrollTop < at) { // 맨 아래에서 접어 내용이 짧아졌으면 빈자리로 채워 끌려 내려오지 않게 한다
+    const pad = document.createElement('div'); pad.style.cssText = `flex:none;height:${Math.ceil(at - side.scrollTop)}px`; side.append(pad); side.scrollTop = at;
+  }
+  const b = [...side.querySelectorAll('button')].find(b => Object.keys(d).length && Object.keys(d).every(k => b.dataset[k] === d[k])); if (b) b.focus({ preventScroll: true, focusVisible: false });
+}
+function closeZoom() { const z = document.querySelector('.zoom'); if (z) z.remove(); const b = [...document.querySelectorAll('.side [data-thing]')].find(b => b.dataset.thing === thingSel); if (b) b.focus({ preventScroll: true, focusVisible: false }); }
 function toast(t) {
   let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 1600);
 }
 function top() { $('scroll').scrollTop = 0; }
 function toCur() { const c = document.getElementById('cur'); if (c) c.scrollIntoView({ block: 'start' }); else top(); }
-function after() { if (S && S.rs == null) S.rs = Math.floor(Math.random() * 4294967296) | 0; save(); render(); renderPanel(); if (view === 'play' && S) lookAhead(S); }
+function after() { if (S && S.rs == null) S.rs = Math.floor(Math.random() * 4294967296) | 0; save(); thingRecord(); render(); fxCheck(); save(); renderPanel(); if (view === 'play' && S) lookAhead(S); }
 // 다음 이벤트로 넘어갈 때: 앞 이야기가 안개에 스미듯 한쪽부터 옅어지고 그 자리에 다음 이야기가 겹쳐 떠오른다(style.css 「안개」).
 // 두 화면이 늘 겹쳐 있어 빈 종이가 비치는 순간이 없다(사용자 지적 "번쩍 하고 사라지는게 눈에 밟혀").
 // 같은 이벤트 안에서 글이 이어질 때는 쓰지 않는다. 동작 줄이기를 켠 기기에서는 바로 바뀐다
@@ -1188,36 +2026,43 @@ function withFog(change) {
 }
 // 고른 도로 떠나면 나올 이야기부터 본다
 function lookTravel(r) {
+  if (!storiesIn) return;
   const n = copy(S); dice = n;
   try { if (picking === 'skip') skipBlocked(n); else proceed(n); travel(n, r); } finally { dice = null; }
   lookAhead(n);
 }
 
 document.addEventListener('click', e => {
-  if (misting) return; // 넘어가는 동안 두 번 눌리지 않게
+  if (misting || turning) return; // 넘어가는 동안 두 번 눌리지 않게
   const g = e.target.closest('.gl');
   if (g) { if (document.querySelector('.gbox') && document.querySelector('.gbox').dataset.w === g.dataset.gl) closeGloss(); else { openGloss(g); document.querySelector('.gbox').dataset.w = g.dataset.gl; } return; }
   if (document.querySelector('.gbox')) { closeGloss(); if (!e.target.closest('button')) return; }
   if (typer && e.target.closest('#story')) { stopTyping(); return; }
-  const t = e.target.closest('button'); if (!t) { if (pop && !e.target.closest('.pop')) { pop = null; renderHead(); } return; }
+  const say = e.target.closest('.say'); if (say) { toggleSay(say); return; }
+  const t = e.target.closest('button');
+  if (t && t.dataset.act === 'again') { getStories(); return; }
+  if (t && !storiesIn && needsStories(t)) { storyThen = t; storyWait(); return; }
+  if (t && storyThen) { storyThen = null; storyWait(); } // 기다리다가 다른 것을 눌렀다
+  if (!t) { if (pop && !e.target.closest('.pop')) { pop = null; renderHead(); } return; }
   if (t.dataset.pop) { pop = pop === t.dataset.pop ? null : t.dataset.pop; renderHead(); return; }
-  if (t.id === 'buy') { if (buyFood(S)) toast(`행량 +1   엽전 −${RULES.foodPrice}`); save(); renderHead(); lookAhead(S); return; }
+  if (t.id === 'buy') { if (buyFood(S)) sfxCheck(), toast(`행량 +1   엽전 −${RULES.foodPrice}`); save(); renderHead(); lookAhead(S); return; }
   if (pop && !t.closest('.pop')) { pop = null; }
-  if (t.dataset.panel) { panel = t.dataset.panel; lampPick = openTrail = null; useSel = null; if (panel === 'bag') tab = 'bag'; renderPanel(); renderHead(); return; }
-  if (t.dataset.set) { setOpt(t.dataset.set, t.dataset.val); renderPanel(); if (!typer) place(); return; }
-  if (t.dataset.use) { useSel = useSel === t.dataset.use ? null : t.dataset.use; const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return; }
+  if (t.dataset.mate) { fold(openMate, t.dataset.mate, t); return; }
+  if (t.dataset.panel) { panel = t.dataset.panel; foldAll(); if (panel === 'bag') tab = trailNew() ? 'trail' : 'bag'; renderPanel(); if (panel === 'bag' && tab === 'trail') save(); renderHead(); return; } // 빨간 점이 있으면 사연 탭부터
+  if (t.dataset.vol) { volStep(t.dataset.vol, +t.dataset.d); return; }
+  if (t.dataset.set) { setOpt(t.dataset.set, t.dataset.val); if (t.dataset.val === 'night' && view === 'title') { coverNo = 3; setCover(true); } renderPanel(); if (!typer) place(); return; }
+  if (t.dataset.use) { fold(useOpen, t.dataset.use, t); return; }
   if (t.dataset.pick) { goSel = t.dataset.pick; lookTravel(goSel); renderPanel(); return; }
+  if (t.hasAttribute('data-close') && t.closest('.zoom')) { closeZoom(); return; }
   if (t.hasAttribute('data-close')) { panel = null; picking = null; renderPanel(); return; }
   if (t.dataset.lamp != null && t.dataset.chain != null) {
     const i = +t.dataset.lamp, name = t.dataset.chain;
     lampPick = lampPick && lampPick.name === name && lampPick.i === i ? null : { name, i };
-    const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return;
+    refold(t); return;
   }
-  if (t.dataset.open != null) {
-    openTrail = openTrail === t.dataset.open ? null : t.dataset.open; lampPick = null;
-    const sc = document.querySelector('.side').scrollTop; renderPanel(); document.querySelector('.side').scrollTop = sc; return;
-  }
-  if (t.dataset.tab) { lampPick = openTrail = null; tab = t.dataset.tab; renderPanel(); if (tab === 'trail') { save(); renderHead(); } return; }
+  if (t.dataset.open != null) { fold(openTrail, t.dataset.open, t); return; }
+  if (t.dataset.dextab) { dexTab = t.dataset.dextab; render(); top(); return; }
+  if (t.dataset.tab) { foldAll(); tab = t.dataset.tab; renderPanel(); if (tab === 'trail') { save(); renderHead(); } return; }
   if (t.dataset.dev) {
     const d = t.dataset.dev;
     if (d === 'coin') S.coin += 5; if (d === 'food') S.food += 5; if (d === 'hp-') S.hp = Math.max(1, S.hp - 10); if (d === 'hp+') S.hp += 10;
@@ -1226,11 +2071,11 @@ document.addEventListener('click', e => {
     if (d === 'open') { const id = $('pick').value; S.ev = { id, how: '시험', scene: 0, path: {}, result: null }; S.seen[id] = (S.seen[id] || 0) + 1; panel = null; }
     after(); return;
   }
-  if (t.dataset.go) { const how = picking, to = t.dataset.go; picking = null; panel = null; renderPanel(); withMist(() => { if (how === 'skip') skipBlocked(S); else proceed(S); travel(S, to); after(); top(); }); return; }
-  if (t.dataset.skill) { raiseSkill(S, t.dataset.skill); toast(`${t.dataset.skill} +1`); withMist(() => { after(); top(); }); return; }
+  if (t.dataset.go) { const how = picking, to = t.dataset.go; picking = null; panel = null; renderPanel(); const step = s => how === 'skip' ? skipBlocked(s) : proceed(s), at = { r: to, t: roadGoal(to) }; pass(n => { step(n); travel(n, to); }, () => { leave(() => step(S)); if (travel(S, to)) S.at = at; after(); top(); }, to === ISLAND || S.region === ISLAND ? 'wave' : 'page'); return; }
+  if (t.dataset.skill) { raiseSkill(S, t.dataset.skill); toast(`${t.dataset.skill} +1`); pass(() => {}, () => { after(); top(); }); return; }
   if (t.dataset.no) {
-    t.classList.add('sel'); shown.n = (S.ev.log || []).length + 1; // 지금 보이는 장면 본문은 이미 찍힌 글로 친다
-    const r = choose(S, +t.dataset.no), card = EV[S.ev.id];
+    sfx('brush'); t.classList.add('sel'); shown.n = (S.ev.log || []).length + 1; // 지금 보이는 장면 본문은 이미 찍힌 글로 친다
+    const r = choose(S, +t.dataset.no), card = EV[S.ev.id]; hidRecord();
     const toScene = typeof r.to === 'number' || (r.to == null && S.ev.scene < card.scenes.length - 1);
     if (toScene && !S.zeroCause) proceed(S); // 결과 다음에 다음 장면 이야기가 곧바로 이어진다
     after(); return;
@@ -1238,35 +2083,74 @@ document.addEventListener('click', e => {
   const a = t.dataset.act;
   if (a === 'unfold') { const b = $('scroll'); moving = null; b.scrollTo({ top: b.scrollHeight, behavior: calm() ? 'auto' : 'smooth' }); return; }
   if (a === 'new' && view === 'title') { const d = load(); if (d && !d.S.over) { panel = 'renew'; renderPanel(); return; } } // 걷던 판이 있으면 한 번 더 묻는다
-  if (a === 'new' || a === 'renew') { picking = null; panel = null; renderPanel(); walkAdd(); withFog(() => { S = newGame({ replay: playedBefore() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); }); return; }
+  if (a === 'new' || a === 'renew') { picking = null; panel = null; renderPanel(); walkAdd(); withFog(() => { S = newGame({ replay: playedBefore(), past: pastLoad() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); }); return; }
   if (a === 'cont') { const d = load(); withFog(() => { S = d.S; view = d.view === 'title' ? 'play' : d.view; instant = true; after(); }); return; }
-  if (a === 'dex') { if (S && S.over) S = null; view = 'dex'; render(); top(); return; }
-  if (a === 'title') { coverNo = pickCover(); view = 'title'; render(); top(); walkLoad(); return; }
+  if (t.dataset.thing && panel === 'bag') { // 봇짐은 연 채로 그 위에 크게 띄운다
+    thingSel = t.dataset.thing; const z = Object.assign(document.createElement('div'), { className: 'zoom' });
+    z.innerHTML = `<button class="shade" type="button" aria-label="그림 닫기" data-close></button><div class="sheet thing" role="dialog" aria-modal="true">${thingHtml()}</div>`; $('panel').append(z); z.querySelector('.x').focus({ focusVisible: false }); return;
+  }
+  if (t.dataset.thing) { thingSel = t.dataset.thing; panel = 'thing'; renderPanel(); return; }
+  if (t.dataset.hid) { hidSel = t.dataset.hid; render(); top(); return; }
+  if (a === 'hid') { if (S && S.over) S = null; hidSel = null; dexTab = 'hid'; view = 'dex'; render(); top(); return; }
+  if (a === 'dex') { if (S && S.over) S = null; hidSel = null; view = 'dex'; render(); top(); return; }
+  if (a === 'title') { if (S) { save(); S = null; panel = pop = picking = null; renderPanel(); } coverNo = pickCover(); view = 'title'; render(); top(); walkLoad(); return; }
+  if (a === 'card') { panel = 'card'; renderPanel(); return; }
+  if (a === 'cardsave') { cardSave(); return; }
+  if (a === 'cardsend') { cardSend(); return; }
   if (a === 'full') { toggleFull(); return; }
   if (a === 'travel') { picking = t.dataset.how; goSel = null; panel = 'go'; renderPanel(); return; }
-  if (a === 'sound') { bgmUnlocked = true; if ((t.dataset.on === '1') !== soundOn) toggleSound(); else if (soundOn) bgmPlay(); renderPanel(); return; }
-  if (a === 'skip') { withMist(() => { skipBlocked(S); after(); top(); }); return; }
-  if (a === 'next') { const r = proceed(S); if (r === 'over') view = 'ending'; if (r === 'scene') after(); else withMist(() => { after(); top(); }); return; }
+  if (a === 'skip') { pass(skipBlocked, () => { leave(() => skipBlocked(S)); after(); top(); }); return; }
+  if (a === 'next') { const r = leave(() => proceed(S)); if (r === 'over') view = 'ending'; const show = () => { after(); top(); }; if (r === 'scene') after(); else if (r === 'over') withInk(show); else pass(() => {}, show); return; }
+  if (a === 'news') { view = 'news'; after(); top(); return; }
   if (a === 'life') { lifeAll = false; view = 'life'; after(); top(); return; }
-  if (a === 'lifeall') { lifeAll = !lifeAll; render(); top(); return; }
+  if (a === 'lifeall') { lifeToggle(); return; }
   if (a === 'credits') {
     const go = () => { view = 'credits'; after(); top(); };
-    if (S.who !== '몰락 양반' || $('book').querySelector('.stamp')) { go(); return; }
+    if ($('book').querySelector('.stamp')) return; // 찍히는 동안 또 누른 것(글쇠)은 흘린다
+    if (S.who !== '몰락 양반') { go(); return; }
     const d = document.createElement('div'); d.className = 'stamp'; d.setAttribute('role', 'img'); d.setAttribute('aria-label', '이름이 먹으로 지워진 낙관이 찍힌다');
     d.innerHTML = '<i></i>'; $('book').appendChild(d);
-    setTimeout(() => { d.remove(); go(); }, 1500);
+    setTimeout(() => { d.remove(); if (S && S.over && view === 'life') go(); }, 1500);
     return;
   }
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.querySelector('.zoom')) { closeZoom(); e.stopImmediatePropagation(); return; }
   if (e.key === 'Escape' && document.querySelector('.gbox')) { closeGloss(); return; }
+  if (e.target.classList && e.target.classList.contains('say') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleSay(e.target); return; }
   const g = e.target.closest && e.target.closest('.gl');
   if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openGloss(g); document.querySelector('.gbox').dataset.w = g.dataset.gl; }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (panel || pop)) { panel = null; picking = null; pop = null; renderHead(); renderPanel(); } });
 
+// 컴퓨터 글쇠: 1~9 선택지, 스페이스 아래로 읽기, B 봇짐(창 닫기는 Esc). 선택지가 아직 안 올라왔으면 숫자는 거기까지 내리기만 한다
+document.addEventListener('keydown', e => {
+  if (view !== 'play' || !S || misting || turning || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === 'KeyB' && !e.repeat) {
+    const b = document.querySelector('#bar [data-panel="bag"]');
+    if (panel === 'bag') { panel = null; renderPanel(); } else if (!panel && b) b.click();
+    return;
+  }
+  if (panel || pop) return;
+  const box = $('scroll'), d = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), f = document.activeElement;
+  if (e.code === 'Space') {
+    if (f && f !== document.body) { if (f.matches(':focus-visible')) return; f.blur(); } // 글쇠로 짚은 단추는 스페이스로 그대로 눌린다
+    e.preventDefault(); if (typer) { stopTyping(); return; }
+    stopGlide(); box.scrollBy({ top: (e.shiftKey ? -1 : 1) * box.clientHeight * .6, behavior: calm() ? 'auto' : 'smooth' }); return;
+  }
+  if (!d || e.shiftKey || e.repeat) return;
+  if (typer) { stopTyping(); return; }
+  if ($('choices').classList.contains('low')) { document.querySelector('.more').click(); return; }
+  const b = document.querySelectorAll('#choices .cwrap .ch')[d[1] - 1];
+  if (b && !b.disabled && !b.classList.contains('sel')) { b.classList.add('sel'); setTimeout(() => { if (b.isConnected) b.click(); }, calm() ? 0 : 160); }
+});
+
 window.addEventListener('resize', () => { if (S && view !== 'title') renderHead(); if (!typer) place(); });
 render(); walkLoad();
+{ // 표지가 뜬 다음에 나머지 이야기를 받는다. 표지가 늦으면 1.5초 뒤에
+  const im = new Image(), go = () => { if (!storyAsk) getStories(); };
+  im.onload = im.onerror = go; im.src = 'img/' + coverArt(coverNo); setTimeout(go, 1500);
+}
 }
 </script>
 </body>
