@@ -484,6 +484,12 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .vol .seg span{flex:1.5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-left:1px solid var(--rule);border-image:var(--b-rule-v) 0 0 0 100%/0 0 0 5px/0 0 0 2px;font-size:calc(var(--s)*var(--fs,1));line-height:1.2;white-space:nowrap}
 .vol .seg button{font-size:min(calc(15.5px*var(--fs,1)),17px)}.vol .seg button[disabled]{opacity:.35;cursor:default}
 .vol i{display:flex;align-items:flex-end;gap:5px;height:20px}.vol u{width:7px;height:8px;background:var(--rule);opacity:.45;clip-path:polygon(12% 4%,88% 0,100% 45%,90% 100%,8% 96%,0 40%)}.vol u:nth-child(2){height:11px}.vol u:nth-child(3){height:14px}.vol u:nth-child(4){height:17px}.vol u:nth-child(5){height:20px}.vol u.on{background:var(--seal);opacity:1}
+/* 기기 잇기 */
+.code{margin:0 0 8px;font-size:calc(20px*var(--fs,1));font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-user-select:text;user-select:text}.sheet .code{text-align:center;font-size:22px}
+.sheet .say1{text-align:center;color:var(--sub)}.sheet.sync ol{margin:8px 0 14px;padding-left:1.4em;font-size:15px;line-height:1.7;word-break:keep-all}.sheet.sync li{margin-bottom:6px}.sheet.sync .acts+.acts{margin-top:8px}.sheet.sync p{margin:6px 0 10px}@media(min-width:700px) and (min-height:500px){.sheet.sync ol{font-size:17px}}
+#code{width:100%;min-height:52px;padding:0 10px;background:none;border:1px solid var(--ink);border-radius:0;color:var(--ink);font-family:inherit;font-size:20px;font-weight:700;text-align:center;-webkit-user-select:text;user-select:text}#code::placeholder{color:var(--sub);opacity:.5}
+.sheet .bad{min-height:1.7em;margin:6px 0;color:var(--seal)}
+.sheet .way{display:block;width:100%;margin-bottom:10px;padding:10px 12px;text-align:left;line-height:1.5}.sheet .way b,.sheet .way span{display:block}
 </style>
 </head>
 <body>
@@ -664,10 +670,10 @@ function bgmUnlock(e) {
 }
 ['pointerup', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, bgmUnlock, true));
 // 길게 누르거나 오른쪽 단추를 눌렀을 때 뜨는 이미지 복사·저장 창과 그림 끌기를 게임 전체에서 막는다
-for (const t of ['contextmenu', 'dragstart']) document.addEventListener(t, e => e.preventDefault(), true);
+for (const t of ['contextmenu', 'dragstart']) document.addEventListener(t, e => { if (e.target.id !== 'code') e.preventDefault(); }, true); // 이음 번호 칸만은 길게 눌러 붙여넣을 수 있다
 document.addEventListener('visibilitychange', () => { if (document.hidden) bgmPause(); else bgmPlay(); });
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, view, card: S && S.ev ? EV[S.ev.id] : undefined })); } catch (e) {} } // card: 읽던 이야기의 글. 나머지 이야기를 다 받기 전에도 이어서 읽게 한다
+function save() { try { localStorage.setItem(KEY, JSON.stringify({ S, view, card: S && S.ev ? EV[S.ev.id] : undefined })); } catch (e) {} syncTouch(); } // card: 읽던 이야기의 글. 나머지 이야기를 다 받기 전에도 이어서 읽게 한다
 // 도감의 「길의 끝」: 본 엔딩은 판 저장과 따로 남겨, 새 판을 시작해도 지워지지 않는다. 못 본 엔딩은 「???」만 보인다(그림·힌트 없음)
 const DEX_KEY = 'joseon-roadmovie-dex';
 const DEX = [
@@ -1608,6 +1614,208 @@ const cardHtml = () => `<div class="cardpic" aria-hidden="true"></div><div class
 function cardSave() { if (!cardBlob) return; const a = document.createElement('a'), u = URL.createObjectURL(cardBlob); a.href = u; a.download = cardFile().name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); toast('그림을 저장했습니다'); }
 function cardSend() { if (cardBlob) navigator.share({ files: [cardFile()], title: '길 위의 조선' }).catch(() => {}); }
 
+// ── 기기 잇기: 「이음 번호」 16자리 하나로 여러 기기가 같은 길을 이어 걷는다(화면_규칙 2-6) ──
+// 기록은 시작 화면의 사람 수와 같은 Firebase 프로젝트의 joseon_saves/<번호> 문서에 둔다. 번호를 만들지 않으면 아무것도 올리지 않는다.
+// 올릴 때마다 「내가 마지막으로 본 판(base)이 아직 그대로일 때만」이라는 조건을 붙인다. 그사이 다른 기기가 올렸으면 서버가 물리치므로 모르고 덮어쓰는 일이 없다.
+// 보안 규칙: docs/규칙/이음번호_보안규칙.txt
+const SYNC_KEY = 'joseon-roadmovie-sync', SYNC_V = 1, SYNC_GAP = 30000;
+const SYNC_DOC = code => WALK_DOC.replace(/stats\/.*/, 'joseon_saves/') + code;
+const SYNC_PARTS = { save: KEY, dex: DEX_KEY, things: THING_KEY, hid: HID_KEY, past: PAST_KEY, played: PLAYED_KEY };
+const SYNC_SHEETS = ['sync', 'codein', 'codecut', 'which'];
+let linkText = '', linkBad = '', linkBusy = false; // 번호 넣는 창
+let syncBusy = null, syncAgain = false, syncTimer = 0, syncLast = 0, syncTurn = '', syncState = '', syncFork = null; // syncFork: 두 기기가 따로 걸어 골라야 할 때 { far, time }
+
+// 이 기기의 잇기 기록 { code, base: 마지막으로 본 판, sum: 그때 내용, sig: 그때 길, log: 지금까지 거쳐 온 길 }
+// log는 올릴 때 함께 올린다. 상대의 log에 내 길이 있으면 상대가 내 길에서 더 걸은 것이고, 어느 쪽에도 없으면 따로 걸은 것이다
+function syncRec() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } }
+function syncPut(r) { try { if (r) localStorage.setItem(SYNC_KEY, JSON.stringify(r)); else localStorage.removeItem(SYNC_KEY); return true; } catch (e) { return false; } }
+const syncLog = (...a) => [...new Set(a.flat().filter(Boolean))].slice(-60);
+const syncOn = () => !!syncRec().code;
+const codeText = c => c.replace(/(\d{4})(?=\d)/g, '$1 ');
+function syncPack() {
+  const o = {};
+  for (const k in SYNC_PARTS) try { const t = localStorage.getItem(SYNC_PARTS[k]); if (t) o[k] = JSON.parse(t); } catch (e) {}
+  return o;
+}
+function syncWrite(o) { for (const k in SYNC_PARTS) if (o[k] != null) localStorage.setItem(SYNC_PARTS[k], JSON.stringify(o[k])); }
+function syncSum(t) { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return `${t.length}.${a >>> 0}.${b >>> 0}`; }
+// 어디까지 걸었는지. 열어 보기만 한 것은 걸은 것으로 치지 않으려고 길에 관한 것만 본다
+function syncSig(o) {
+  const s = o.save && o.save.S; if (!s) return '';
+  return syncSum(JSON.stringify([s.turn, s.region, s.hp, s.coin, s.food, s.skills, s.history.length, s.history.slice(-3), s.skillUp, s.ev && [s.ev.id, s.ev.scene, (s.ev.log || []).length], s.over && s.over.id]));
+}
+// 도감은 두 기기 것을 합친다
+function syncJoin(near, far) {
+  const o = {}, both = (a, b) => a || b ? { ...b, ...Object.fromEntries(Object.entries(a || {}).filter(([k]) => !(b || {})[k])) } : undefined;
+  o.things = both(near.things, far.things); o.hid = both(near.hid, far.hid); o.dex = both(near.dex, far.dex);
+  for (const k in o.dex) o.dex[k] = { ...o.dex[k], n: Math.max(((near.dex || {})[k] || {}).n || 0, ((far.dex || {})[k] || {}).n || 0) };
+  o.played = near.played || far.played;
+  return o;
+}
+// 어느 기기의 길을 이을지: near, far, 정할 수 없으면 null
+function syncPick(near, far, r) {
+  const a = syncSig(near), b = syncSig(far), done = x => x.save.S.over;
+  if (a === b || !a) return 'far'; if (!b) return 'near';
+  if (r.sig == null) return done(near) ? 'far' : done(far) ? 'near' : null; // 처음 잇는 때: 끝난 길보다 걷는 길
+  if (a === r.sig || (far.log || []).includes(a)) return 'far';
+  if (b === r.sig || (r.log || []).includes(b)) return 'near';
+  return null;
+}
+
+async function syncAsk(url, opt = {}) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try { const r = await fetch(url, { cache: 'no-store', signal: c.signal, ...opt }); return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) }; }
+  catch (e) { return { ok: false, status: 0, j: {} }; } finally { clearTimeout(t); }
+}
+async function syncGet(code) { // { far, time } 또는 { status }
+  const r = await syncAsk(`${WALK_API}${SYNC_DOC(code)}?key=${WALK_KEY}`); if (!r.ok) return { status: r.status };
+  const f = r.j.fields || {}; if (Number(f.v && f.v.integerValue) !== SYNC_V) return { status: -1 }; // 게임이 새로 바뀌어 읽는 법이 다르다
+  try { return { far: JSON.parse(await syncLoose(f.d.stringValue)), time: r.j.updateTime }; } catch (e) { return { status: -1 }; }
+}
+// 긴 판은 화면을 닫을 때 보낼 수 있는 크기(64KB)를 넘으므로, 넘칠 때만 눌러 담는다
+async function syncTight(t) {
+  if (typeof CompressionStream === 'undefined' || new Blob([t]).size < 45000) return t;
+  const u = new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let b = ''; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode(...u.subarray(i, i + 8192));
+  return 'gz:' + btoa(b);
+}
+async function syncLoose(t) {
+  if (!t.startsWith('gz:')) return t;
+  const u = Uint8Array.from(atob(t.slice(3)), c => c.charCodeAt(0));
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+async function syncSend(code, text, base) { // { ok, status, time }
+  text = await syncTight(text);
+  const body = JSON.stringify({ writes: [{ update: { name: SYNC_DOC(code), fields: { v: { integerValue: String(SYNC_V) }, d: { stringValue: text } } }, currentDocument: base ? { updateTime: base } : { exists: false } }] });
+  const r = await syncAsk(`${WALK_API}${WALK_DOC.replace(/\/stats\/.*/, '')}:commit?key=${WALK_KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: document.hidden && new Blob([body]).size < 60000 });
+  return { ...r, time: r.ok && r.j.writeResults[0].updateTime };
+}
+
+// 맞추기: look이면 먼저 내려받고, 아니면 바뀐 것만 올린다. 한 번에 하나씩만 돈다
+function syncRun(look) {
+  if (!syncOn()) return Promise.resolve();
+  if (syncBusy) { syncAgain = syncAgain || (look ? 'look' : 'send'); return syncBusy; }
+  clearTimeout(syncTimer); syncTimer = 0;
+  syncBusy = syncStep(look).catch(() => { syncState = 'off'; }).then(() => {
+    syncBusy = null; syncShow(); const g = syncAgain; syncAgain = false; if (g) return syncRun(g === 'look');
+  });
+  return syncBusy;
+}
+async function syncStep(look) {
+  const code = syncRec().code, mine = () => syncRec().code === code; // 답을 기다리는 사이에 잇기를 끊었으면 그만둔다
+  for (let n = 0; n < 4; n++) {
+    if (look) {
+      const g = await syncGet(code); if (!mine()) return;
+      if (!g.far) { syncState = g.status === -1 ? 'old' : g.status === 404 ? 'gone' : 'off'; return; }
+      await syncCalm(); if (!mine()) return;
+      if (syncRec().base !== g.time || syncFork) {
+        const near = syncPack(), who = syncPick(near, g.far, syncRec());
+        if (!who) { syncFork = g; syncState = 'fork'; if (!panel || panel === 'codein') { panel = 'which'; renderPanel(); } return; }
+        syncTake(who, near, g);
+      }
+      look = false;
+    }
+    if (syncFork) return; // 고르기 전에는 올리지 않는다
+    const r = syncRec(), o = syncPack(), sum = syncSum(JSON.stringify(o)), sig = syncSig(o), log = syncLog(r.log || [], sig), text = JSON.stringify({ ...o, log });
+    if (sum === r.sum) { syncState = 'ok'; return; }
+    if (text.length > 380000) { syncState = 'off'; return; }
+    syncPut({ ...r, log }); syncLast = Date.now();
+    const a = await syncSend(code, text, r.base); if (!mine()) return;
+    if (a.ok) { syncPut({ code, base: a.time, sum, sig, log }); syncState = 'ok'; return; }
+    if (![400, 404, 409, 412].includes(a.status)) { syncState = 'off'; return; }
+    look = true; // 다른 기기가 먼저 올렸다
+  }
+  syncState = 'off';
+}
+// 화면이 넘어가는 중이면 끝날 때까지 기다린다
+const syncCalm = async () => { while (misting || turning) await new Promise(r => setTimeout(r, 100)); };
+// 고른 쪽의 길을 이 기기에 둔다. 도감은 합친다
+function syncTake(who, near, { far, time }) {
+  const side = who === 'far' ? far : near, o = { ...syncJoin(near, far), save: side.save, past: side.past || near.past || far.past };
+  const moved = who === 'far' && syncSig(near) !== syncSig(far);
+  syncWrite(o); syncFork = null;
+  const { log = [], ...rest } = far, r = syncRec();
+  syncPut({ code: r.code, base: time, sum: syncSum(JSON.stringify(rest)), sig: syncSig(far), log: syncLog(who === 'far' ? r.log || [] : log, who === 'far' ? log : r.log || [], syncSig(far)) });
+  if (!moved) { if (view === 'title' || view === 'dex') render(); return; }
+  picking = pop = null; if (panel !== 'set' && panel !== 'sync') panel = null;
+  if (S && storiesIn) { const d = load(); S = d.S; view = d.view === 'title' ? 'play' : d.view; instant = true; shown = { key: null, n: 0, body: -1 }; after(); top(); }
+  else { if (S) { S = null; view = 'title'; } render(); renderPanel(); }
+  toast('다른 기기에서 걷던 길을 불러왔습니다', 3000);
+}
+// 저장할 때마다 불린다. 이야기가 바뀌었을 때만, 30초 넘게 띄워 올린다
+function syncTouch() {
+  if (!S || !syncOn()) return;
+  const k = [S.turn, S.ev && S.ev.id, !!S.over].join(); if (k === syncTurn) return; syncTurn = k;
+  if (!syncTimer) syncTimer = setTimeout(() => { syncTimer = 0; syncRun(); }, Math.max(1500, syncLast + SYNC_GAP - Date.now()));
+}
+document.addEventListener('visibilitychange', () => syncRun(!document.hidden));
+window.addEventListener('pageshow', e => { if (e.persisted) syncRun(true); });
+window.addEventListener('online', () => syncRun(true));
+
+// ── 화면 ──
+const SYNC_SAY = {
+  ok: '기록을 인터넷에 올려 두었습니다.', off: '지금은 인터넷에 닿지 않아 이 기기에만 저장합니다. 다시 닿으면 저절로 올립니다.',
+  old: '게임이 새로 바뀌었습니다. 화면을 새로 고쳐 주세요.', gone: '이 번호의 기록을 찾을 수 없습니다. 잇기를 끊고 번호를 새로 만들어 주세요.', fork: '두 기기에서 따로 걸은 길이 있습니다.',
+};
+// 설정 창에는 단추만 두고, 설명과 번호는 누르면 뜨는 창에서 보인다(2027-01-01 사용자 결정)
+const syncRow = () => '<button class="x full" type="button" data-panel="sync">기기 잇기</button>';
+function syncBox() {
+  const c = syncRec().code, main = (a, t) => `<button class="x go" type="button" data-act="${a}" ${linkBusy ? 'disabled' : ''}>${t}</button>`, sub = (a, t) => `<button class="x" type="button" data-act="${a}">${t}</button>`;
+  const end = '<div class="acts"><button class="x" type="button" data-panel="set">설정으로 돌아가기</button></div>';
+  if (!c) return `<h2>기기 잇기</h2><p>휴대폰과 컴퓨터를 오가며 같은 길을 이어 걸을 수 있습니다. 가입은 하지 않아도 됩니다.</p>
+    <ol><li>걷던 길이 있는 기기에서 「번호 만들기」를 누르세요. 이음 번호 16자리가 나옵니다.</li><li>다른 기기에서 이 창을 열고 「번호 넣기」를 눌러 그 번호를 적으세요.</li><li>그다음부터는 저절로 이어집니다. 도감도 함께 합쳐집니다.</li></ol>
+    <div class="acts">${main('linkmake', linkBusy ? '만드는 중' : '번호 만들기')}${main('linkopen', '번호 넣기')}</div>${end}`;
+  return `<h2>기기 잇기</h2><p class="code">${codeText(c)}</p><p class="say1" role="status">${SYNC_SAY[syncState] || '기록을 맞추는 중입니다.'}</p>
+    <p>다른 기기의 설정에서 「기기 잇기」, 「번호 넣기」를 차례로 누르고 이 번호를 적으세요. 한 번만 적으면 됩니다.</p><p>번호를 잃으면 새 기기에서 찾을 수 없으니 적어 두세요. 번호를 아는 사람은 이 길을 함께 열 수 있습니다.</p>
+    <div class="acts">${syncFork ? main('linkwhich', '이을 길 고르기') : main('linkcopy', '번호 복사하기')}${sub('linkcut', '잇기 끊기')}</div>${end}`;
+}
+function syncShow() { if (panel === 'sync') renderPanel(); }
+function syncSheet() {
+  if (panel === 'sync') return syncBox();
+  const acts = (a, b, go) => `<div class="acts"><button class="x" type="button" data-panel="sync">${a}</button><button class="x go" type="button" data-act="${go}" ${linkBusy ? 'disabled' : ''}>${b}</button></div>`;
+  if (panel === 'codein') return `<h2>번호 넣기</h2><p>다른 기기의 설정에 보이는 이음 번호 16자리를 적으세요.</p><input id="code" inputmode="numeric" autocomplete="off" aria-label="이음 번호" maxlength="24" placeholder="0000 0000 0000 0000" value="${esc(linkText)}"><p class="bad" role="alert">${linkBad}</p>${acts('그만두기', linkBusy ? '잇는 중' : '잇기', 'linkjoin')}`;
+  if (panel === 'codecut') return `<h2>잇기를 끊을까</h2><p>이 기기의 길과 도감은 그대로 남고, 더는 다른 기기와 맞추지 않습니다. 다시 이으려면 이 번호가 있어야 합니다.</p><p class="code">${codeText(syncRec().code || '')}</p>${acts('그만두기', '잇기 끊기', 'linkdrop')}`;
+  const way = (s, who, t) => `<button class="x way" type="button" data-act="${who}"><b>${t}</b><span>${s.region} · ${korAge(s.age)} 살 · ${s.over ? '길이 끝남' : '기력 ' + s.hp} · 걸은 지 ${s.turn}달</span></button>`;
+  const d = new Date(syncFork.time), at = `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}시 ${d.getMinutes()}분`;
+  return `<h2>어느 길을 이을까</h2><p>두 기기에서 따로 걸은 길이 있습니다. 고르지 않은 길은 지워지고 되돌릴 수 없습니다. 도감은 둘을 합칩니다.</p>
+    ${way(syncPack().save.S, 'linknear', '이 기기의 길')}${way(syncFork.far.save.S, 'linkfar', `다른 기기의 길 (${at}에 올림)`)}<div class="acts"><button class="x" type="button" data-close>나중에 고르기</button></div>`;
+}
+const linkFail = s => s === 404 ? '그런 번호를 찾지 못했습니다. 다시 확인해 주세요.' : s === -1 ? SYNC_SAY.old : '지금은 이을 수 없습니다. 인터넷이 이어져 있는지 확인하고 잠시 뒤에 다시 해 주세요.';
+async function linkMake() {
+  if (linkBusy || syncOn()) return; linkBusy = true; syncShow();
+  const code = [...crypto.getRandomValues(new Uint32Array(16))].map(n => n % 10).join(''), o = syncPack(), sig = syncSig(o), log = syncLog(sig);
+  const a = await syncSend(code, JSON.stringify({ ...o, log })); linkBusy = false;
+  if (a.ok && syncPut({ code, base: a.time, sum: syncSum(JSON.stringify(o)), sig, log })) { syncState = 'ok'; syncLast = Date.now(); } else toast(linkFail(a.status), 4000);
+  syncShow();
+}
+async function linkJoin() {
+  const code = linkText.replace(/\D/g, ''); if (linkBusy) return;
+  if (code.length !== 16) { linkBad = `번호는 16자리입니다. 지금은 ${code.length}자리입니다.`; renderPanel(); return; }
+  linkBusy = true; linkBad = ''; renderPanel();
+  const g = await syncGet(code); linkBusy = false;
+  if (!g.far) { linkBad = linkFail(g.status); if (panel === 'codein') renderPanel(); return; }
+  if (panel !== 'codein') return; // 기다리다 그만두었다
+  syncFork = null; syncState = ''; linkText = ''; syncPut({ code }); panel = 'sync'; renderPanel();
+  syncRun(true).then(() => { if (syncFork) { panel = 'which'; renderPanel(); } else if (syncState === 'ok') toast('기기를 이었습니다', 3000); });
+}
+function linkAct(a) { // 눌린 단추가 기기 잇기의 것이면 true
+  if (a === 'linkmake') linkMake();
+  else if (a === 'linkopen') { linkText = linkBad = ''; panel = 'codein'; renderPanel(); $('code').focus(); }
+  else if (a === 'linkjoin') linkJoin();
+  else if (a === 'linkcopy') { const c = codeText(syncRec().code); (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('번호를 복사했습니다'), () => toast('복사하지 못했습니다. 번호를 직접 적어 주세요', 3000)); }
+  else if (a === 'linkcut') { panel = 'codecut'; renderPanel(); }
+  else if (a === 'linkdrop') { syncPut(null); syncFork = null; syncState = ''; clearTimeout(syncTimer); syncTimer = 0; panel = 'sync'; renderPanel(); }
+  else if (a === 'linkwhich') { panel = 'which'; renderPanel(); }
+  else if (a === 'linknear' || a === 'linkfar') { const f = syncFork; panel = null; if (f) syncTake(a === 'linkfar' ? 'far' : 'near', syncPack(), f); renderPanel(); syncRun(); }
+  else return false;
+  return true;
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'code') return; const el = e.target, end = el.selectionStart === el.value.length;
+  if (end) el.value = codeText(el.value.replace(/\D/g, '').slice(0, 16)); linkText = el.value;
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'code' && e.key === 'Enter') { e.preventDefault(); linkJoin(); } });
+
 function render() {
   closeGloss();
   $('book').classList.toggle('title', view === 'title');
@@ -1907,7 +2115,7 @@ function setHtml() {
   return `<div class="top"><span>설정</span><button class="x" type="button" data-close>닫기</button></div>` +
     seg('size', '글자 크기', SIZES) + seg('speed', '글 찍히는 속도', SPEEDS) + '<p class="hint">찍히는 동안 글을 누르면 남은 글이 바로 다 보입니다.</p>' + seg('look', '화면', LOOKS) +
     seg('talk', '대사 말투', TALKS) + '<p class="hint">사투리로 두면 대사 끝의 「뜻」을 눌러 표준말을 볼 수 있습니다.</p>' +
-    volRow('bgm') + volRow('sfx') +
+    volRow('bgm') + volRow('sfx') + syncRow() +
     (FS_OK ? `<button class="x full" type="button" data-act="full">${fullRow().label}</button>` : STANDALONE ? '' : FULL_HINT) +
     (view === 'title' ? '' : `<div class="sidefoot"><button class="x full" type="button" data-act="title">첫 화면으로</button>${S && !S.over ? '<p class="hint">걷던 길은 그대로 남습니다. 첫 화면에서 「이어서 가기」를 누르면 여기부터 이어집니다.</p>' : ''}</div>`);
 }
@@ -1916,6 +2124,7 @@ function sheetHtml() {
   let h;
   if (panel === 'thing') h = thingHtml();
   else if (panel === 'card') h = cardHtml();
+  else if (SYNC_SHEETS.includes(panel)) h = syncSheet();
   else if (panel === 'go') {
     const ways = travelList(S), way = r => ways.find(w => w.r === r), sel = way(goSel), sea = S.region === ISLAND;
     const calls = r => [...new Set(waitingStories(S).filter(w => w.region === r).map(w => w.name))]; // 그 도에서 나를 기다리는 이야기
@@ -1935,7 +2144,7 @@ function renderPanel() {
   const p = $('panel');
   if (!panel) { p.innerHTML = ''; return; }
   let body = '';
-  if (panel === 'go' || panel === 'renew' || panel === 'thing' || panel === 'card') { p.innerHTML = sheetHtml(); if (panel === 'go') roadShow(goSel); if (panel === 'card') cardShow(); return; }
+  if (panel === 'go' || panel === 'renew' || panel === 'thing' || panel === 'card' || SYNC_SHEETS.includes(panel)) { p.innerHTML = sheetHtml(); if (panel === 'go') roadShow(goSel); if (panel === 'card') cardShow(); return; }
   if (panel === 'past') {
     body = prevHtml();
   } else if (panel === 'set') {
@@ -1980,9 +2189,9 @@ function refold(btn) {
   const b = [...side.querySelectorAll('button')].find(b => Object.keys(d).length && Object.keys(d).every(k => b.dataset[k] === d[k])); if (b) b.focus({ preventScroll: true, focusVisible: false });
 }
 function closeZoom() { const z = document.querySelector('.zoom'); if (z) z.remove(); const b = [...document.querySelectorAll('.side [data-thing]')].find(b => b.dataset.thing === thingSel); if (b) b.focus({ preventScroll: true, focusVisible: false }); }
-function toast(t) {
+function toast(t, ms = 1600) {
   let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-  el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 1600);
+  el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), ms);
 }
 function top() { $('scroll').scrollTop = 0; }
 function toCur() { const c = document.getElementById('cur'); if (c) c.scrollIntoView({ block: 'start' }); else top(); }
@@ -2081,6 +2290,7 @@ document.addEventListener('click', e => {
     after(); return;
   }
   const a = t.dataset.act;
+  if (a && a.startsWith('link') && linkAct(a)) return;
   if (a === 'unfold') { const b = $('scroll'); moving = null; b.scrollTo({ top: b.scrollHeight, behavior: calm() ? 'auto' : 'smooth' }); return; }
   if (a === 'new' && view === 'title') { const d = load(); if (d && !d.S.over) { panel = 'renew'; renderPanel(); return; } } // 걷던 판이 있으면 한 번 더 묻는다
   if (a === 'new' || a === 'renew') { picking = null; panel = null; renderPanel(); walkAdd(); withFog(() => { S = newGame({ replay: playedBefore(), past: pastLoad() }); view = 'play'; pop = null; shown = { key: null, n: 0, body: -1 }; after(); top(); }); return; }
@@ -2146,7 +2356,7 @@ document.addEventListener('keydown', e => {
 });
 
 window.addEventListener('resize', () => { if (S && view !== 'title') renderHead(); if (!typer) place(); });
-render(); walkLoad();
+render(); walkLoad(); syncRun(true);
 { // 표지가 뜬 다음에 나머지 이야기를 받는다. 표지가 늦으면 1.5초 뒤에
   const im = new Image(), go = () => { if (!storyAsk) getStories(); };
   im.onload = im.onerror = go; im.src = 'img/' + coverArt(coverNo); setTimeout(go, 1500);
