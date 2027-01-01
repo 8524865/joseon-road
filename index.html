@@ -461,7 +461,6 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 @media (min-width:700px) and (min-height:500px){.record .top{height:380px;-webkit-mask:linear-gradient(#000 55%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 55%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}.story .record p{font-size:calc(20px*var(--fs,1))}.record .mates div{width:190px;font-size:calc(16px*var(--fs,1))}.record .mates img{width:112px;height:112px}.record .things>*{width:104px}.record section>small{font-size:calc(16px*var(--fs,1))}}
 /* 도감 「길의 끝」의 못 본 칸, 설정 창 설명 글 간격 */
 .things.ends{margin-top:18px}.things.ends span{aspect-ratio:3/2}
-.side .setrow+.hint{margin:-4px 0 12px}
 /* ── 화면 효과(fx.js): 이야기 위에 덮는 막. 누름은 아래로 지나간다 ── */
 .fxl{position:absolute;inset:0;width:100%;height:100%;z-index:18;pointer-events:none}
 .fxl.edgel{inset:-4%;width:108%;height:108%;max-width:none;z-index:9;object-fit:fill}
@@ -481,9 +480,14 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .story .walkline{margin:2px 0 14px;text-align:center;font-size:calc(var(--s)*var(--fs,1));color:var(--sub)}
 .sheet.card{width:min(420px,calc(100vw - 24px))}.cardpic{display:block;width:min(100%,calc((100dvh - 150px)*3/4));aspect-ratio:3/4;margin:0 auto 12px;background:rgba(43,38,32,.06)}
 /* 소리 크기: 줄이기 · 지금 크기 · 키우기 */
-.vol .seg span{flex:1.5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border-left:1px solid var(--rule);border-image:var(--b-rule-v) 0 0 0 100%/0 0 0 5px/0 0 0 2px;font-size:calc(var(--s)*var(--fs,1));line-height:1.2;white-space:nowrap}
-.vol .seg button{font-size:min(calc(15.5px*var(--fs,1)),17px)}.vol .seg button[disabled]{opacity:.35;cursor:default}
-.vol i{display:flex;align-items:flex-end;gap:5px;height:20px}.vol u{width:7px;height:8px;background:var(--rule);opacity:.45;clip-path:polygon(12% 4%,88% 0,100% 45%,90% 100%,8% 96%,0 40%)}.vol u:nth-child(2){height:11px}.vol u:nth-child(3){height:14px}.vol u:nth-child(4){height:17px}.vol u:nth-child(5){height:20px}.vol u.on{background:var(--seal);opacity:1}
+/* 설정 창: 이름은 왼쪽, 단추는 오른쪽. 한 화면에 다 들어오게 */
+.side.set{gap:0;padding:18px 20px}.set section{margin-top:10px}.set section+section{margin-top:32px}.set h3{margin:0;font-size:calc(var(--s)*var(--fs,1));font-weight:400;color:var(--sub)}
+.set .setrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;background:var(--b-rule) 0 100%/100% 4px no-repeat}.set .setrow b{margin:0;font-size:min(calc((var(--b) - 1px)*var(--fs,1)),19px);white-space:nowrap}
+.set .seg{flex:0 0 min(178px,56%)}.set .seg button{min-height:44px;font-size:min(calc(15px*var(--fs,1)),17px)}
+.step .seg button{flex:0 0 clamp(38px,11.5vw,46px);font-size:20px}.step .seg button[disabled]{opacity:.35;cursor:default}
+.step .seg span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-left:1px solid var(--rule);border-image:var(--b-rule-v) 0 0 0 100%/0 0 0 5px/0 0 0 2px;font-size:min(calc(15px*var(--fs,1)),16px);line-height:1.15;letter-spacing:-.03em;white-space:nowrap}
+.step i{display:flex;align-items:flex-end;gap:5px;height:15px}.step i+*{font-size:14px}.step u{width:7px;height:6px;background:var(--rule);opacity:.45;clip-path:polygon(12% 4%,88% 0,100% 45%,90% 100%,8% 96%,0 40%)}.step u:nth-child(2){height:8px}.step u:nth-child(3){height:10px}.step u:nth-child(4){height:12px}.step u:nth-child(5){height:15px}.step u.on{background:var(--seal);opacity:1}
+.set .two{display:flex;gap:8px;margin:18px 0}.set .two .x{flex:1;padding:0 4px;white-space:nowrap}.set .fullhint{margin:-8px 0 14px}.set .sidefoot .hint{margin:6px 0 0;text-align:center}
 /* 기기 잇기 */
 .code{margin:0 0 8px;font-size:calc(20px*var(--fs,1));font-weight:700;letter-spacing:.04em;font-variant-numeric:tabular-nums;white-space:nowrap;-webkit-user-select:text;user-select:text}.sheet .code{text-align:center;font-size:22px}
 .sheet .say1{text-align:center;color:var(--sub)}.sheet.sync ol{margin:8px 0 14px;padding-left:1.4em;font-size:15px;line-height:1.7;word-break:keep-all}.sheet.sync li{margin-bottom:6px}.sheet.sync .acts+.acts{margin-top:8px}.sheet.sync p{margin:6px 0 10px}@media(min-width:700px) and (min-height:500px){.sheet.sync ol{font-size:17px}}
@@ -621,7 +625,6 @@ function toggleFull() {
   if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else { const r = (DE.requestFullscreen || DE.webkitRequestFullscreen).call(DE, { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => toast('전체 화면을 켤 수 없습니다')); }
 }
-function fullRow() { return { label: isFull() ? '전체 화면 끄기' : '전체 화면으로 보기', attr: 'data-act="full"' }; }
 const FULL_HINT = '<p class="hint fullhint">전체 화면으로 보려면 공유 단추 → 「홈 화면에 추가」를 누르고, 홈 화면에서 열어 주세요.</p>';
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (view === 'title') render(); renderPanel(); }));
 
@@ -665,7 +668,7 @@ function bgmUnlock(e) {
   if (bgmUnlocked) return;
   bgmUnlocked = true;
   ['pointerup', 'touchend', 'keydown'].forEach(ev => document.removeEventListener(ev, bgmUnlock, true));
-  if (e && e.target && e.target.closest && e.target.closest('[data-vol="bgm"]')) return;
+  if (e && e.target && e.target.closest && e.target.closest('[data-step="bgm"]')) return;
   bgmPlay();
 }
 ['pointerup', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, bgmUnlock, true));
@@ -1758,7 +1761,7 @@ const SYNC_SAY = {
   old: '게임이 새로 바뀌었습니다. 화면을 새로 고쳐 주세요.', gone: '이 번호의 기록을 찾을 수 없습니다. 잇기를 끊고 번호를 새로 만들어 주세요.', fork: '두 기기에서 따로 걸은 길이 있습니다.',
 };
 // 설정 창에는 단추만 두고, 설명과 번호는 누르면 뜨는 창에서 보인다(2027-01-01 사용자 결정)
-const syncRow = () => '<button class="x full" type="button" data-panel="sync">기기 잇기</button>';
+const syncRow = () => '<button class="x" type="button" data-panel="sync">기기 잇기</button>';
 function syncBox() {
   const c = syncRec().code, main = (a, t) => `<button class="x go" type="button" data-act="${a}" ${linkBusy ? 'disabled' : ''}>${t}</button>`, sub = (a, t) => `<button class="x" type="button" data-act="${a}">${t}</button>`;
   const end = '<div class="acts"><button class="x" type="button" data-panel="set">설정으로 돌아가기</button></div>';
@@ -2102,22 +2105,24 @@ const SKILL_USE = {
 };
 const useOpen = new Set(); // 쓰는 곳을 편 재주
 let goSel = null;
-const volRow = k => { const n = SET[k], name = k === 'bgm' ? '배경음' : '효과음', b = (d, t, off) => `<button type="button" data-vol="${k}" data-d="${d}" aria-label="${name} ${t}" ${off ? 'disabled' : ''}>${t}</button>`;
-  return `<div class="setrow vol" data-row="${k}"><b>${name}</b><div class="seg" role="group" aria-label="${name}">${b(-1, '줄이기', !n)}<span role="status"><i aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<u${i <= n ? ' class="on"' : ''}></u>`).join('')}</i>${VOLS[n]}</span>${b(1, '키우기', n === 5)}</div></div>`; };
-// 한 단계 줄이거나 키운다. 창을 다시 그리지 않고 그 줄만 바꾼다
-function volStep(k, d) {
-  setOpt(k, Math.max(0, Math.min(5, SET[k] + d))); if (k === 'bgm') { try { localStorage.setItem(SOUND_KEY, SET.bgm ? 'on' : 'off'); } catch (e) {} bgmUnlocked = true; if (SET.bgm) bgmPlay(); else bgmPause(); } else sfxOpen();
-  const row = document.querySelector(`.setrow[data-row="${k}"]`); if (!row) return; row.outerHTML = volRow(k);
+// 여러 단계로 된 설정(글자 크기·속도·소리)은 − +로 한 단계씩 바꾼다. 이름은 왼쪽, 단추는 오른쪽, 한 줄에 하나(2027-01-01 사용자 결정)
+const STEPS = { size: ['글자 크기', SIZES], speed: ['찍히는 속도', SPEEDS], bgm: ['배경음'], sfx: ['효과음'] };
+const stepAt = k => { const o = STEPS[k][1]; return o ? [Object.keys(o).indexOf(SET[k]), Object.keys(o).length - 1, o[SET[k]][0]] : [SET[k], 5, VOLS[SET[k]]]; };
+const stepRow = k => { const name = STEPS[k][0], [n, max, now] = stepAt(k), b = (d, t, say, off) => `<button type="button" data-step="${k}" data-d="${d}" aria-label="${name} ${say}" ${off ? 'disabled' : ''}>${t}</button>`, vol = !STEPS[k][1];
+  return `<div class="setrow step" data-row="${k}"><b>${name}</b><div class="seg" role="group" aria-label="${name}">${b(-1, '−', '한 단계 낮추기', !n)}<span role="status">${vol ? `<i aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<u${i <= n ? ' class="on"' : ''}></u>`).join('')}</i>` : ''}${now}</span>${b(1, '+', '한 단계 높이기', n === max)}</div></div>`; };
+// 창을 다시 그리지 않고 그 줄만 바꾼다
+function stepSet(k, d) {
+  const o = STEPS[k][1], [n, max] = stepAt(k), to = Math.max(0, Math.min(max, n + d)); setOpt(k, o ? Object.keys(o)[to] : to);
+  if (k === 'bgm') { try { localStorage.setItem(SOUND_KEY, SET.bgm ? 'on' : 'off'); } catch (e) {} bgmUnlocked = true; if (SET.bgm) bgmPlay(); else bgmPause(); } else if (k === 'sfx') sfxOpen(); else if (!typer) place();
+  const row = document.querySelector(`.setrow[data-row="${k}"]`); if (!row) return; row.outerHTML = stepRow(k);
   const now = document.querySelector(`.setrow[data-row="${k}"]`), b = now.querySelector(`[data-d="${d}"]:not([disabled])`) || now.querySelector('button:not([disabled])'); b.focus({ focusVisible: false, preventScroll: true });
 }
 function setHtml() {
   const seg = (k, name, opts) => `<div class="setrow"><b>${name}</b><div class="seg" role="group" aria-label="${name}">${Object.entries(opts).map(([v, [t]]) => `<button type="button" data-set="${k}" data-val="${v}" aria-pressed="${SET[k] === v}">${t}</button>`).join('')}</div></div>`;
   return `<div class="top"><span>설정</span><button class="x" type="button" data-close>닫기</button></div>` +
-    seg('size', '글자 크기', SIZES) + seg('speed', '글 찍히는 속도', SPEEDS) + '<p class="hint">찍히는 동안 글을 누르면 남은 글이 바로 다 보입니다.</p>' + seg('look', '화면', LOOKS) +
-    seg('talk', '대사 말투', TALKS) + '<p class="hint">사투리로 두면 대사 끝의 「뜻」을 눌러 표준말을 볼 수 있습니다.</p>' +
-    volRow('bgm') + volRow('sfx') + syncRow() +
-    (FS_OK ? `<button class="x full" type="button" data-act="full">${fullRow().label}</button>` : STANDALONE ? '' : FULL_HINT) +
-    (view === 'title' ? '' : `<div class="sidefoot"><button class="x full" type="button" data-act="title">첫 화면으로</button>${S && !S.over ? '<p class="hint">걷던 길은 그대로 남습니다. 첫 화면에서 「이어서 가기」를 누르면 여기부터 이어집니다.</p>' : ''}</div>`);
+    `<section><h3>글</h3>${stepRow('size')}${stepRow('speed')}${seg('talk', '대사 말투', TALKS)}</section><section><h3>화면과 소리</h3>${seg('look', '화면', LOOKS)}${stepRow('bgm')}${stepRow('sfx')}</section>` +
+    `<div class="two">${syncRow()}${FS_OK ? `<button class="x" type="button" data-act="full">${isFull() ? '전체 화면 끄기' : '전체 화면'}</button>` : ''}</div>${FS_OK || STANDALONE ? '' : FULL_HINT}` +
+    (view === 'title' ? '' : `<div class="sidefoot"><button class="x full" type="button" data-act="title">첫 화면으로</button>${S && !S.over ? '<p class="hint">걷던 길은 그대로 남습니다.</p>' : ''}</div>`);
 }
 // 가운데 창: 갈 곳 고르기(go), 새로 시작 확인(renew)
 function sheetHtml() {
@@ -2258,7 +2263,7 @@ document.addEventListener('click', e => {
   if (pop && !t.closest('.pop')) { pop = null; }
   if (t.dataset.mate) { fold(openMate, t.dataset.mate, t); return; }
   if (t.dataset.panel) { panel = t.dataset.panel; foldAll(); if (panel === 'bag') tab = trailNew() ? 'trail' : 'bag'; renderPanel(); if (panel === 'bag' && tab === 'trail') save(); renderHead(); return; } // 빨간 점이 있으면 사연 탭부터
-  if (t.dataset.vol) { volStep(t.dataset.vol, +t.dataset.d); return; }
+  if (t.dataset.step) { stepSet(t.dataset.step, +t.dataset.d); return; }
   if (t.dataset.set) { setOpt(t.dataset.set, t.dataset.val); if (t.dataset.val === 'night' && view === 'title') { coverNo = 3; setCover(true); } renderPanel(); if (!typer) place(); return; }
   if (t.dataset.use) { fold(useOpen, t.dataset.use, t); return; }
   if (t.dataset.pick) { goSel = t.dataset.pick; lookTravel(goSel); renderPanel(); return; }
