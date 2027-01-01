@@ -358,7 +358,7 @@ body{font-family:'Gil Myeongjo','Nanum Myeongjo',serif}
 .reread .fx{color:var(--fx)}.reread .sep{text-align:center;color:var(--sub);margin:14px 0}
 @media (min-width:700px) and (min-height:500px){#choices .past button{font-size:17px;padding-left:calc(max(22px,(100% - var(--col))/2) + 28px)}.reread p{font-size:calc(20px*var(--fs,1))}.reread .note,.reread .picked{font-size:calc(17px*var(--fs,1))}}
 /* 일행 탭: 얼굴과 함께한 일 */
-.side.wide{width:min(400px,90vw)}
+.side.wide{width:min(400px,90vw);scrollbar-gutter:stable}
 .mate,.side .hint{word-break:keep-all}
 .mate{padding:4px 0 6px}.mate+.mate{margin-top:4px;padding-top:24px;background:var(--b-ink) 0 0/100% 11px no-repeat}.mate .who{display:flex;gap:13px;align-items:center}
 .mate .who img{flex:none;width:88px;height:88px;object-fit:cover;border-radius:3px;border:1px solid var(--rule)}
@@ -2175,7 +2175,7 @@ function renderPanel() {
       <label for="pick">이벤트 바로 열기</label><select id="pick">${Object.keys(EV).map(id => `<option>${esc(id)}</option>`).join('')}</select>
       <button type="button" data-dev="open">열기</button>` : '<p>게임을 시작하면 쓸 수 있습니다.</p>') + `</div>`;
   }
-  p.innerHTML = `<button class="shade" type="button" aria-label="창 닫기" data-close></button><aside class="side ${panel}${panel === 'bag' && tab === 'party' ? ' wide' : ''}" role="dialog" aria-label="창">${body}</aside>`;
+  p.innerHTML = `<button class="shade" type="button" aria-label="창 닫기" data-close></button><aside class="side ${panel}${panel === 'bag' ? ' wide' : ''}" role="dialog" aria-label="창">${body}</aside>`;
 }
 
 // 창 안에서 펼치고 접기: 여러 개를 함께 펴 둘 수 있고, 누른 줄과 그 위는 화면에서 움직이지 않는다(화면_규칙 3-0-1)
